@@ -3,7 +3,7 @@
 # argument coercion (truncate family), non-numeric strings coerce to 0
 # for numeric filters, unknown filters pass their input through
 # unchanged, missing required arguments error, {% assign %} swallows
-# filter render errors (there is no output slot to print them into),
+# filter render errors in lax and strict mode (strict2 renders them),
 # and array filters wrap scalars. Discovered via differential fuzzing;
 # validated verbatim against reference liquid.
 
@@ -56,16 +56,31 @@ specs:
     inline. (The "given 1" counts the piped input as the first argument.)
 - name: assign_swallows_filter_error
   template: 'before{% assign v = "x" | truncate: nil %}after[{{ v }}]'
+  error_mode: [lax, strict]
   expected: beforeafter[]
   render_errors: true
   complexity: 500
   hint: |
-    A filter that raises during the expression of an {% assign %} does not
-    surface an error into the page. The assignment is abandoned, the target
-    variable is left undefined (renders as empty), and rendering continues.
-    Here `truncate: nil` would raise "invalid integer" in an output tag, but
-    inside {% assign %} it is swallowed. This differs from {{ ... }} and
-    {% echo ... %}, which render the "Liquid error: ..." text.
+    In lax and strict mode, a filter that raises during the expression of an
+    {% assign %} does not surface an error into the page. The assignment is
+    abandoned, the target variable is left undefined (renders as empty), and
+    rendering continues. Here `truncate: nil` would raise "invalid integer" in
+    an output tag, but inside {% assign %} it is swallowed: an assign is a
+    blank tag, and these modes hide the inline error text of blank tags. This
+    differs from {{ ... }} and {% echo ... %}, which render the
+    "Liquid error: ..." text.
+- name: assign_shows_filter_error_strict2
+  template: 'before{% assign v = "x" | truncate: nil %}after[{{ v }}]'
+  error_mode: :strict2
+  features: [strict2_blank_body_errors]
+  expected: 'beforeLiquid error (line 1): invalid integerafter[]'
+  render_errors: true
+  complexity: 500
+  hint: |
+    strict2 does not hide the inline error text of blank tags, and an
+    {% assign %} is a blank tag. So the "invalid integer" error from
+    `truncate: nil` renders where the assign stands. The assignment is still
+    abandoned: `v` stays undefined and renders as empty.
 - name: unknown_filter_returns_input_unchanged
   template: '{{ "hello" | no_such_filter }}'
   expected: hello
