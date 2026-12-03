@@ -699,7 +699,7 @@ Feature selection is denylist-based. Leave `missing_features` empty to try every
 - `:self_environment_shadowing` - Adapter does not implement the compatibility behavior where an environment variable named `self` shadows the synthetic SelfDrop
 - `:ruby_types` / `:ruby_drops` / `:drop_class_output` / `:binary_data` - Adapter cannot consume or reproduce Ruby-specific values/output
 - `:template_factory` - Adapter cannot support template factory/artifact callbacks
-- `:strict2_blank_body_errors` - Aspirational "NEW STRICT2 CONTRACT" (strict2 surfaces inline errors even for blank block bodies); liquid-ruby 5.13 does not implement this, so opt out until your adapter deliberately adopts it
+- `:strict2_blank_body_errors` - The strict2 contract where inline errors render even for blank block bodies; liquid-ruby implements it since 5.14.0, so opt out until your adapter deliberately adopts it
 
 **Shopify-specific features:**
 - `:shopify_tags` - Shopify-specific tags (schema, style, section)

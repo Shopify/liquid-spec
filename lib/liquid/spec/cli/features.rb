@@ -112,7 +112,7 @@ module Liquid
           strict2_blank_body_errors: {
             description: "strict2 surfaces inline errors even when the block body is blank",
             recommendation: :unnecessary,
-            note: "Aspirational 'NEW STRICT2 CONTRACT' not yet implemented by liquid-ruby 5.13 (it still suppresses blank-body errors). Opt out until your implementation deliberately adopts this contract.",
+            note: "The strict2 contract that liquid-ruby implements since 5.14.0. Earlier liquid-ruby versions still suppress blank-body errors. Opt out until your implementation deliberately adopts this contract.",
           },
           drops: {
             description: "Standard test drop library (BooleanDrop, MethodDrop, SequenceDrop, etc.)",

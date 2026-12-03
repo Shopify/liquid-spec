@@ -10,7 +10,10 @@
 # where the template actually fails to parse in strict2.
 #
 # Only specs with an array error_mode are checked — single-mode specs
-# are already covered by the existing test run.
+# are already covered by the existing test run. Each spec renders as the
+# runner renders it: with render! (raised errors) unless it sets
+# render_errors: true, so a spec that expects a raised error compares the
+# error and not the inline error text.
 #
 # Usage: ruby -Ilib scripts/verifiers/cross_mode_compatibility.rb
 # Exit code is non-zero if any violation is found.
@@ -45,7 +48,7 @@ module CrossModeCompatibilityVerifier
 
         results = {}
         spec[:error_mode].each do |mode|
-          results[mode] = run_template(spec[:template], env, mode)
+          results[mode] = run_template(spec[:template], env, mode, raise_errors: !spec[:render_errors])
         end
 
         # All modes should produce the same result (output or error)
@@ -76,9 +79,9 @@ module CrossModeCompatibilityVerifier
 
     private
 
-    def run_template(template, env, mode)
+    def run_template(template, env, mode, raise_errors:)
       parsed = Liquid::Template.parse(template, error_mode: mode.to_sym)
-      result = parsed.render(env)
+      result = raise_errors ? parsed.render!(env) : parsed.render(env)
       "OK: #{result.inspect[0, 50]}"
     rescue => e
       "ERROR: #{e.class.name.split('::').last}: #{e.message[0, 40]}"
@@ -102,6 +105,7 @@ module CrossModeCompatibilityVerifier
             environment: s["environment"],
             filesystem: s["filesystem"],
             template_factory: s["template_factory"],
+            render_errors: s["render_errors"],
             error_mode: em
           )
         end
