@@ -9,7 +9,7 @@ local_liquid_path = File.expand_path("../liquid", __dir__)
 if File.exist?(local_liquid_path)
   gem "liquid", path: local_liquid_path
 else
-  gem "liquid", github: "Shopify/liquid", tag: "v5.13.0"
+  gem "liquid", github: "Shopify/liquid", branch: "main"
 end
 
 # Core test dependencies
