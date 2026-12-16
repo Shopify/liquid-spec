@@ -771,6 +771,16 @@ The `rake generate` task:
 
 This ensures specs stay synchronized with the reference implementation.
 
+### Changing the Liquid language
+
+Shopify/liquid tests against a pinned commit of liquid-spec. liquid-spec's CI tests against Shopify/liquid `main`. A language change goes through the two repositories in this order:
+
+1. **Shopify/liquid:** ship the change with its specs listed under `spec/{proposed,deprecated,reworded}`. Its CI still runs the pinned liquid-spec, and the lists record which results change on purpose.
+2. **liquid-spec:** add those proposed, deprecated and reworded specs. CI runs them against Shopify/liquid `main`, which already has the change.
+3. **Shopify/liquid:** bump the pinned liquid-spec commit in its `Gemfile` and remove the list entries the new pin now holds.
+
+Each list's README in [Shopify/liquid's `spec/` directory](https://github.com/Shopify/liquid/tree/main/spec) says how to use it.
+
 ## License
 
 MIT
