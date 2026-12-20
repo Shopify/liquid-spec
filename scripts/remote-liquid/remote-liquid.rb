@@ -312,12 +312,12 @@ module RemoteLiquid
         @templates[template_id] = template
         log("Compiled #{template_id}")
         { "template_id" => template_id, "error" => nil }
-      rescue Liquid::SyntaxError => e
+      rescue Liquid::SyntaxError, Liquid::StackLevelError => e
         log("Parse error: #{e.message}")
         {
           "template_id" => nil,
           "error" => {
-            "type" => "syntax_error",
+            "type" => error_type(e),
             "message" => e.message,
             "line" => e.respond_to?(:line_number) ? e.line_number : nil,
           },
@@ -402,6 +402,7 @@ module RemoteLiquid
     def error_type(err)
       case err
       when Liquid::SyntaxError then "syntax_error"
+      when Liquid::StackLevelError then "stack_level_error"
       when Liquid::ArgumentError then "argument_error"
       when Liquid::FileSystemError then "file_system_error"
       when Liquid::MemoryError then "memory_error"
