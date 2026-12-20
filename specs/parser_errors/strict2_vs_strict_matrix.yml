@@ -1,0 +1,332 @@
+---
+# Comprehensive strict2 parse-error matrix covering strict2_parse tags
+# (variable, assign, echo, if, unless, case/when, for, tablerow, cycle,
+# capture, increment, decrement, render, include, liquid) and structural errors.
+
+- name: strict2_bare_bracket_root_lookup_rejected
+  template: "{{ ['x'] }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Bare bracket access is not allowed
+  complexity: 550
+  hint: |
+    `strict2` rejects bare bracket root access (`{{ ['x'] }}`); templates must
+    use `self['x']` instead.
+
+- name: strict2_mismatched_nested_unless_if_delimiters_rejected
+  template: "{% unless true %}{% if false %}NO{% endunless %}{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'endunless' is not a valid delimiter for if tags. use endif"
+  complexity: 520
+  hint: |
+    Nested block tags must close in strict LIFO order. Encountering `endunless`
+    while an inner `if` is open must raise a syntax error naming `if`/`endif`.
+
+- name: strict2_for_duplicate_reversed_attribute_rejected
+  template: "{% for i in (1..3) reversed offset: 1 reversed %}{{ i }}{% endfor %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Invalid attribute in for loop
+  complexity: 540
+  hint: |
+    In `for`, `reversed` is only accepted as a flag in valid attribute position
+    and cannot be repeated after `offset:`/`limit:`; a trailing `reversed`
+    raises `Invalid attribute in for loop`.
+
+- name: strict2_for_trailing_comma_after_collection_rejected
+  template: "{% for i in (1..2), %}{{ i }}{% endfor %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Invalid attribute in for loop
+  complexity: 540
+  hint: |
+    A stray trailing comma after a `for` loop collection is rejected in strict2.
+
+- name: strict2_for_unknown_attribute_rejected
+  template: "{% for i in (1..2) foo: 1 %}{{ i }}{% endfor %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Invalid attribute in for loop
+  complexity: 540
+  hint: |
+    `for` only accepts `limit`, `offset`, and `reversed`; unknown attributes
+    like `foo: 1` are parse errors.
+
+- name: strict2_for_unclosed_range_rejected
+  template: "{% for i in (1..3 %}{{ i }}{% endfor %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected close_round
+  complexity: 530
+  hint: |
+    A range literal `(1..3)` must have a matching closing parenthesis `)`.
+
+- name: strict2_tablerow_unknown_attribute_rejected
+  template: "{% tablerow i in (1..2) foo: 1 %}{{ i }}{% endtablerow %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Invalid attribute 'foo' in tablerow loop
+  complexity: 560
+  hint: |
+    In `strict2`, `tablerow` validates its attributes (`cols`, `limit`,
+    `offset`, `range`) and rejects unknown attributes such as `foo: 1` (unlike
+    legacy `strict`, which ignored unknown attributes).
+
+- name: strict2_case_when_trailing_comma_rejected
+  template: "{% case 1 %}{% when 1, %}ok{% endcase %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 560
+  hint: |
+    In `strict2`, a trailing comma in `{% when 1, %}` requires a following
+    expression and raises a syntax error (unlike legacy `strict`).
+
+- name: strict2_case_when_trailing_or_rejected
+  template: "{% case 1 %}{% when 1 or %}ok{% endcase %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 560
+  hint: |
+    In `strict2`, a dangling `or` at the end of `{% when 1 or %}` is a syntax
+    error.
+
+- name: strict2_increment_extra_token_rejected
+  template: "{% increment x y %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found id
+  complexity: 550
+  hint: |
+    `strict2` enforces that `increment` takes exactly one variable identifier
+    and rejects trailing tokens (`x y`).
+
+- name: strict2_decrement_extra_token_rejected
+  template: "{% decrement x y %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found id
+  complexity: 550
+  hint: |
+    `strict2` enforces that `decrement` takes exactly one variable identifier
+    and rejects trailing tokens (`x y`).
+
+- name: strict2_capture_extra_token_rejected
+  template: "{% capture x y %}hi{% endcapture %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found id
+  complexity: 550
+  hint: |
+    `strict2` enforces that `capture` takes exactly one variable name and
+    rejects extra trailing tokens (`x y`).
+
+- name: strict2_assign_numeric_target_rejected
+  template: "{% assign 123 = 1 %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected id
+      - found number
+  complexity: 550
+  hint: |
+    In `strict2`, the left-hand side of `assign` must be a valid identifier; a
+    numeric literal like `123` is a syntax error.
+
+- name: strict2_if_dangling_and_rejected
+  template: "{% if true and %}x{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 530
+  hint: |
+    A trailing boolean operator (`and` / `or`) with no right-hand condition is
+    a syntax error.
+
+- name: strict2_if_double_comparison_operator_rejected
+  template: "{% if 1 == == 1 %}x{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 530
+  hint: |
+    Two consecutive comparison operators (`== ==`) are rejected as an invalid
+    expression.
+
+- name: strict2_render_variable_template_name_rejected
+  template: "{% render tpl %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected string
+      - found id
+  complexity: 530
+  hint: |
+    `render` requires a quoted string literal partial name; passing an
+    identifier variable is a parse error in strict2.
+
+- name: strict2_cycle_empty_markup_rejected
+  template: "{% cycle %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Syntax Error in 'cycle'
+  complexity: 520
+  hint: |
+    `cycle` requires at least one value expression; empty `{% cycle %}` is a
+    syntax error.
+
+- name: strict2_filter_missing_comma_between_args_rejected
+  template: "{{ 'a' | replace: 'a' 'b' }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found string
+  complexity: 540
+  hint: |
+    Multiple filter arguments must be separated by commas; adjacent expressions
+    without a comma raise `Expected end_of_string`.
+
+- name: strict2_filter_leading_comma_rejected
+  template: "{{ 'a' | replace: , 'a', 'b' }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 540
+  hint: |
+    A leading comma immediately after the filter colon (`replace: , 'a'`) is
+    rejected in strict2 (even though a trailing comma is allowed).
+
+- name: strict2_pipe_without_filter_name_rejected
+  template: "{{ 'a' | }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected id
+      - found end_of_string
+  complexity: 530
+  hint: |
+    A trailing pipe `|` with no filter identifier is a syntax error in strict2.
+
+- name: strict2_double_pipe_rejected
+  template: "{{ 'a' || upcase }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected id
+      - found pipe
+  complexity: 530
+  hint: |
+    Consecutive pipe tokens (`||`) without an intervening filter name raise
+    `Expected id but found pipe`.
+
+- name: strict2_stray_else_at_top_level_rejected
+  template: "{% else %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Unexpected outer 'else' tag
+  complexity: 510
+  hint: |
+    A top-level `{% else %}` outside any enclosing conditional or loop tag is a
+    parse error.
+
+- name: strict2_stray_elsif_at_top_level_rejected
+  template: "{% elsif true %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Unknown tag 'elsif'
+  complexity: 510
+  hint: |
+    `elsif` is only recognized as a delimiter inside an open `if`/`unless`
+    block; at top level it raises `Unknown tag 'elsif'`.
+
+- name: strict2_stray_when_at_top_level_rejected
+  template: "{% when 1 %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Unknown tag 'when'
+  complexity: 510
+  hint: |
+    `when` is only recognized inside an open `case` block; at top level it
+    raises `Unknown tag 'when'`.
+
+- name: strict2_stray_endif_and_endfor_at_top_level_rejected
+  template: "{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Unknown tag 'endif'
+  complexity: 510
+  hint: |
+    An unmatched closing `{% endif %}` at document level raises
+    `Unknown tag 'endif'`.
+
+- name: strict2_unclosed_raw_comment_doc_and_liquid_if_rejected
+  template: "{% raw %}abc"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'raw' tag was never closed"
+  complexity: 510
+  hint: |
+    An unclosed `{% raw %}` tag reaching EOF raises `'raw' tag was never closed`.
+
+- name: strict2_unclosed_comment_at_eof_rejected
+  template: "{% comment %}abc"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'comment' tag was never closed"
+  complexity: 510
+  hint: |
+    An unclosed `{% comment %}` tag reaching EOF raises
+    `'comment' tag was never closed`.
+
+- name: strict2_unclosed_doc_at_eof_rejected
+  template: "{% doc %}abc"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'doc' tag was never closed"
+  complexity: 510
+  hint: |
+    An unclosed `{% doc %}` tag reaching EOF raises `'doc' tag was never closed`.
+
+- name: strict2_unclosed_if_inside_liquid_tag_rejected
+  template: |-
+    {% liquid
+      if true
+        echo 1
+    %}
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'if' tag was never closed"
+  complexity: 520
+  hint: |
+    Block tags opened inside a `{% liquid %}` tag must be closed before the
+    closing `%}` delimiter.

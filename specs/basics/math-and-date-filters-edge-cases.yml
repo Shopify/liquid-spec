@@ -1,0 +1,165 @@
+---
+_metadata:
+  hint: |
+    Deep edge-case coverage for Liquid math, default, and date filters:
+    exact integer preservation in floor/ceil/round above 2^53, positive-place
+    integer rounding type, non-numeric coercion to 0, Ruby floor division and
+    modulo with negative operands, default with allow_false, and strftime/date
+    edge cases.
+
+specs:
+- name: floor_ceil_round_preserve_exact_large_integers_above_2_to_53
+  template: "{{ 9223372036854775807 | floor }}|{{ 9223372036854775807 | ceil }}|{{ 9223372036854775807 | round: 2 }}|{{ 9007199254740993 | floor }}|{{ 9007199254740993 | ceil }}|{{ 9007199254740993 | round: -1 }}"
+  expected: "9223372036854775807|9223372036854775807|9223372036854775807|9007199254740993|9007199254740993|9007199254740990"
+  complexity: 680
+  hint: |
+    `floor`, `ceil`, and `round` must NOT convert large integers through
+    IEEE-754 `f64`, which corrupts `9007199254740993` to `9007199254740992` and
+    `9223372036854775807` to `9223372036854775808` (or overflows fixed-width
+    conversions). Integers already have no fractional part.
+
+- name: round_integer_with_positive_precision_returns_integer
+  template: "{{ 1 | round: 2 }}|{{ 2 | round: 3 }}|{{ -5 | round: 1 }}|{{ 1.0 | round: 2 }}"
+  expected: "1|2|-5|1.0"
+  complexity: 560
+  hint: |
+    In Ruby, `Integer#round(n)` with `n > 0` returns an `Integer` (`1`, `2`,
+    `-5`), NOT a `Float` (`1.0`, `2.0`). By contrast, `Float#round(n)` with
+    `n > 0` returns a `Float` (`1.0 | round: 2` -> `"1.0"`).
+
+- name: round_floor_ceil_on_arrays_hashes_and_nil_coerce_to_zero
+  template: "{{ arr | round }}|{{ arr | round: 2 }}|{{ empty_arr | round: -1 }}|{{ arr | floor }}|{{ arr | ceil }}|{{ h | round: 1 }}|{{ nil | round: 2 }}"
+  environment:
+    arr: [1, 2]
+    empty_arr: []
+    h: { a: 1 }
+  expected: "0|0|0|0|0|0|0"
+  complexity: 540
+  hint: |
+    `Utils.to_number` coerces non-numeric objects (Arrays, Hashes, `nil`,
+    booleans) to integer `0`. `round`, `floor`, and `ceil` must apply this
+    coercion rather than calling `.to_f` directly and crashing on Arrays.
+
+- name: abs_ceil_floor_round_negative_and_half_away_from_zero
+  template: "{{ -3.5 | abs }}|{{ '-4.2' | abs }}|{{ -1.2 | floor }}|{{ -1.2 | ceil }}|{{ 1.2 | floor }}|{{ 1.2 | ceil }}|{{ -1.5 | round }}|{{ 1.5 | round }}|{{ -2.5 | round }}|{{ 2.5 | round }}"
+  expected: "3.5|4.2|-2|-1|1|2|-2|2|-3|3"
+  complexity: 460
+  hint: |
+    `floor` rounds toward negative infinity (`-1.2` -> `-2`), `ceil` rounds
+    toward positive infinity (`-1.2` -> `-1`), and `round` uses half-away-from-
+    zero tie-breaking (`-1.5` -> `-2`, `-2.5` -> `-3`, `2.5` -> `3`).
+
+- name: at_least_and_at_most_negative_strings_nil_and_large_ints
+  template: "{{ -5 | at_least: -10 }}|{{ -5 | at_most: -10 }}|{{ '5' | at_least: '10' }}|{{ nil | at_least: -1 }}|{{ nil | at_most: -1 }}|{{ 9007199254740993 | at_least: 9007199254740992 }}"
+  expected: "-5|-10|10|0|-1|9007199254740993"
+  complexity: 520
+  hint: |
+    `at_least` returns `max(input, operand)` and `at_most` returns
+    `min(input, operand)` after coercing both sides via `to_number` (`nil` ->
+    `0`). Comparisons must preserve exact precision above `2^53`.
+
+- name: divided_by_and_modulo_negative_floor_semantics
+  template: "{{ -7 | divided_by: 2 }}|{{ 7 | divided_by: -2 }}|{{ -7 | divided_by: -2 }}|{{ -7 | modulo: 3 }}|{{ 7 | modulo: -3 }}|{{ -7 | modulo: -3 }}|{{ 5.5 | modulo: 2 }}|{{ -5.5 | modulo: 2 }}"
+  expected: "-4|-4|3|2|-2|-1|1.5|0.5"
+  complexity: 530
+  hint: |
+    Liquid follows Ruby's Euclidean/floor division and modulo: integer
+    `-7 / 2 == -4` (toward `-inf`, not truncated `-3`), and `a % b` has the
+    sign of the divisor `b` (`-7 % 3 == 2`, `7 % -3 == -2`, `-5.5 % 2 == 0.5`).
+
+- name: math_string_prefix_and_nil_coercion
+  template: "{{ '10' | divided_by: '4' }}|{{ '10' | divided_by: '4.0' }}|{{ 'abc' | plus: 5 }}|{{ '5.5abc' | plus: 1 }}|{{ nil | minus: 3 }}|{{ nil | times: 5 }}"
+  expected: "2|2.5|5|6|-3|0"
+  complexity: 520
+  hint: |
+    QUIRK: `Utils.to_number` only parses a string as a Float if the entire
+    string matches `/\A-?\d+\.\d+\z/`. Otherwise it calls Ruby `String#to_i`,
+    so `'5.5abc'` coerces to integer `5` (`5 + 1 = 6`) and `'abc'` coerces to
+    `0`. Integer divisor `'4'` gives integer division `2`; float `'4.0'` gives
+    `2.5`.
+
+- name: plus_minus_times_bigdecimal_exactness
+  template: "{{ 0.1 | times: 3 }}|{{ 0.3 | minus: 0.1 }}|{{ '0.1' | plus: '0.2' }}"
+  expected: "0.3|0.2|0.3"
+  complexity: 540
+  hint: |
+    `plus`, `minus`, and `times` perform decimal arithmetic via `BigDecimal`
+    before converting back to `Float`, avoiding binary floating-point drift
+    like `0.30000000000000004`.
+
+- name: divided_by_nil_raises_zero_division
+  template: "{{ 5 | divided_by: nil }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - divided by 0
+  complexity: 490
+  hint: |
+    `nil` coerces to integer `0` as the divisor, so `5 | divided_by: nil`
+    raises `ZeroDivisionError` (`divided by 0`).
+
+- name: modulo_by_zero_float_raises_zero_division
+  template: "{{ 5 | modulo: 0.0 }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - divided by 0
+  complexity: 490
+  hint: |
+    `modulo` by `0.0` (float zero) raises `ZeroDivisionError` (`divided by 0`),
+    never returning `NaN`.
+
+- name: default_filter_with_and_without_allow_false
+  template: "{{ nil | default: 'x' }}|{{ false | default: 'x' }}|{{ false | default: 'x', allow_false: true }}|{{ nil | default: 'x', allow_false: true }}|{{ '' | default: 'x', allow_false: true }}|{{ empty_arr | default: 'x' }}|{{ empty_h | default: 'x' }}|{{ 0 | default: 'x' }}|{{ '   ' | default: 'x' }}"
+  environment:
+    empty_arr: []
+    empty_h: {}
+  expected: "x|x|false|x|x|x|x|0|   "
+  complexity: 480
+  hint: |
+    `default` substitutes when the input is `nil`, `false`, `""`, `[]`, or `{}`
+    (NOT `0` or `"   "`). With `allow_false: true`, `false` is preserved while
+    `nil`, `""`, `[]`, and `{}` are still replaced.
+
+- name: date_comprehensive_strftime_directives
+  template: "{{ dt | date: '%Y-%y-%m-%-m-%d-%-d-%e' }}|{{ dt | date: '%H:%I:%l:%M:%S %p %P' }}|{{ dt | date: '%A %a %B %b' }}|{{ dt | date: '%j %w %u %U %W %G %V' }}|{{ dt | date: '%F %T %R %%' }}"
+  environment:
+    dt: "2024-06-05 13:05:09 UTC"
+  expected: "2024-24-06-6-05-5- 5|13:01: 1:05:09 PM pm|Wednesday Wed June Jun|157 3 3 22 23 2024 23|2024-06-05 13:05:09 13:05 %"
+  complexity: 540
+  hint: |
+    Verify core `strftime` directives on an explicit UTC timestamp: 4/2-digit
+    year (`%Y`/`%y`), padded/unpadded/space-padded month & day (`%m`/`%-m`/
+    `%d`/`%-d`/`%e`), 24h/12h clocks & AM/PM (`%H`/`%I`/`%l`/`%p`/`%P`),
+    weekday/month names, day-of-year (`%j`), ISO week (`%G`/`%V`), and
+    shorthands (`%F`, `%T`, `%R`, `%%`).
+
+- name: date_whitespace_only_strings_return_original_input
+  template: "[{{ vt | date: '%Y-%m-%d' }}]|[{{ sp | date: '%Y-%m-%d' }}]"
+  environment:
+    vt: "\v"
+    sp: "   "
+  expected: "[\v]|[   ]"
+  complexity: 560
+  hint: |
+    Whitespace-only strings like `"\v"` or `"   "` fail `Time.parse` (raising
+    `ArgumentError`), so `date` must return the original input string verbatim
+    rather than returning empty or today's date.
+
+- name: date_nil_empty_invalid_and_empty_format_passthrough
+  template: "[{{ nil | date: '%Y' }}]|[{{ '' | date: '%Y' }}]|[{{ 'not-a-date' | date: '%Y' }}]|[{{ '2024-06-05' | date: '' }}]|[{{ '2024-06-05' | date: nil }}]"
+  expected: "[]|[]|[not-a-date]|[2024-06-05]|[2024-06-05]"
+  complexity: 490
+  hint: |
+    `date` returns `nil`/empty for `nil` or `""` input, returns the original
+    string unchanged when parsing fails (`'not-a-date'`), and returns the input
+    unchanged when the format string is `""` or `nil`.
+
+- name: date_epoch_zero_integer_and_string_utc
+  template: "{{ 0 | date: '%Y-%m-%d %H:%M:%S' }}|{{ '0' | date: '%Y-%m-%d %H:%M:%S' }}|{{ -86400 | date: '%Y-%m-%d' }}"
+  expected: "1970-01-01 00:00:00|1970-01-01 00:00:00|1969-12-31"
+  complexity: 500
+  hint: |
+    Under liquid-spec's canonical UTC clock, Unix timestamp `0` and `'0'` format
+    as `1970-01-01 00:00:00`, and negative timestamp `-86400` formats as
+    `1969-12-31`.
