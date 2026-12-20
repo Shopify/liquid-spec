@@ -15,7 +15,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found dot
-  complexity: 550
+  complexity: 600
   hint: |
     A numeric literal may contain at most one decimal point. Reject trailing
     `.3` after `1.2` as a syntax error in strict2 mode.
@@ -28,7 +28,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found dot
-  complexity: 550
+  complexity: 619
   hint: |
     A float literal requires at least one digit after the decimal point.
     `123.` is parsed as integer `123` followed by an unexpected dot token.
@@ -41,7 +41,7 @@ specs:
       - SyntaxError
       - Expected close_square
       - end_of_string
-  complexity: 550
+  complexity: 638
   hint: |
     Every `[` in a bracket lookup must be matched by a closing `]` before the
     end of the expression.
@@ -54,7 +54,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found id
-  complexity: 560
+  complexity: 657
   hint: |
     `echo` parses a single variable/filter expression just like `{{ ... }}`.
     Extra trailing tokens after the expression must be rejected in strict2.
@@ -67,7 +67,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found id
-  complexity: 560
+  complexity: 676
   hint: |
     `echo` inside a `{% liquid %}` tag enforces the same strict2 expression
     termination rules as standalone `{% echo %}`.
@@ -79,7 +79,7 @@ specs:
     parse_error:
       - SyntaxError
       - not properly terminated
-  complexity: 550
+  complexity: 695
   hint: |
     An output tag opened with `{{` must be closed with `}}`; a single `}`
     does not terminate the variable tag.
@@ -91,7 +91,7 @@ specs:
     parse_error:
       - SyntaxError
       - not properly terminated
-  complexity: 550
+  complexity: 714
   hint: |
     An unterminated `{{` tag followed by `{%` is a syntax error rather than
     recovering as literal text.
@@ -104,7 +104,7 @@ specs:
       - SyntaxError
       - "'endunless' is not a valid delimiter for if tags"
       - use endif
-  complexity: 580
+  complexity: 733
   hint: |
     When a block is closed by the wrong `end*` delimiter, report the invalid
     delimiter and name the open block and its expected closing tag.
@@ -117,7 +117,7 @@ specs:
       - SyntaxError
       - "'endunless' is not a valid delimiter for case tags"
       - use endcase
-  complexity: 590
+  complexity: 752
   hint: |
     Structural block mismatch errors must identify the innermost open block
     (`case`, expecting `endcase`), even when an outer `unless` block exists.
@@ -129,7 +129,7 @@ specs:
     parse_error:
       - SyntaxError
       - capture tag does not expect 'else' tag
-  complexity: 580
+  complexity: 771
   hint: |
     Tags that do not support `else` (like `capture`) must reject `{% else %}`
     with a syntax error naming the enclosing block.
@@ -141,7 +141,7 @@ specs:
     parse_error:
       - SyntaxError
       - Unexpected outer 'end' tag
-  complexity: 580
+  complexity: 790
   hint: |
     `{% end %}` at top level (outside any open block) is a syntax error.
 
@@ -152,7 +152,7 @@ specs:
     parse_error:
       - SyntaxError
       - Unexpected outer 'else' tag
-  complexity: 580
+  complexity: 810
   hint: |
     `{% else %}` at top level (outside any open block) is a syntax error.
 
@@ -163,7 +163,7 @@ specs:
     parse_error:
       - SyntaxError
       - Unknown tag 'endunless'
-  complexity: 580
+  complexity: 829
   hint: |
     A closing block delimiter (`endunless`, `endif`, etc.) at document top
     level with no open block is reported as an unknown tag.
@@ -175,7 +175,7 @@ specs:
     parse_error:
       - SyntaxError
       - "'endif' is not a valid delimiter for liquid tags"
-  complexity: 600
+  complexity: 848
   hint: |
     A `{% liquid %}` tag is a self-contained block boundary: an `endif` line
     inside `{% liquid %}` cannot close an `{% if %}` opened outside it.
@@ -187,7 +187,7 @@ specs:
     parse_error:
       - SyntaxError
       - not a valid expression
-  complexity: 580
+  complexity: 867
   hint: |
     An `elsif` clause with empty markup must fail parsing with a syntax error.
 
@@ -198,7 +198,7 @@ specs:
     parse_error:
       - SyntaxError
       - not a valid expression
-  complexity: 580
+  complexity: 886
   hint: |
     An `elsif` comparison missing its right-hand operand (`b >`) must fail
     parsing with a syntax error.
@@ -210,7 +210,7 @@ specs:
     parse_error:
       - SyntaxError
       - not a valid expression
-  complexity: 580
+  complexity: 905
   hint: |
     A `when` clause with no match expressions must fail parsing in strict2.
 
@@ -222,7 +222,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found id
-  complexity: 600
+  complexity: 924
   hint: |
     `and` is parsed as an identifier when it appears at the start of a
     condition, so `and true` has an unexpected trailing identifier `true`.
@@ -235,7 +235,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found id
-  complexity: 600
+  complexity: 943
   hint: |
     `or` is parsed as an identifier when it appears at the start of a
     condition, so `or true` has an unexpected trailing identifier `true`.
@@ -247,7 +247,7 @@ specs:
     parse_error:
       - SyntaxError
       - not a valid expression
-  complexity: 600
+  complexity: 962
   hint: |
     A trailing boolean operator (`and` or `or`) with no following condition
     must fail parsing in strict2.
@@ -260,7 +260,7 @@ specs:
       - SyntaxError
       - Expected end_of_string
       - found id
-  complexity: 600
+  complexity: 981
   hint: |
     Two consecutive `or` keywords (`a or or b`) parse the second `or` as an
     identifier and reject the trailing `b`.
@@ -272,7 +272,7 @@ specs:
     parse_error:
       - SyntaxError
       - Unexpected character
-  complexity: 620
+  complexity: 1000
   hint: |
     Non-breaking space (U+00A0) is NOT ASCII whitespace in Liquid's expression
     lexer; strict2 rejects it as an unexpected character.

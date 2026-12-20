@@ -11,13 +11,13 @@ specs:
 # ── Bignum & i64 boundary arithmetic ─────────────────────────────────────────
 
 - name: bignum_i64_max_overflow_promotes_to_bigint
-  template: "{{ 9223372036854775807 | plus: 1 }}|{{ -9223372036854775808 | minus: 1 }}|{{ -9223372036854775808 | abs }}"
-  expected: "9223372036854775808|-9223372036854775809|9223372036854775808"
+  template: "{{ 9223372036854775807 | plus: 1 }}|{{ -9223372036854775808 | minus: 1 }}|{{ -9223372036854775808 | abs }}|{{ -9223372036854775808 | divided_by: -1 }}"
+  expected: "9223372036854775808|-9223372036854775809|9223372036854775808|9223372036854775808"
   complexity: 650
   hint: |
-    Integer arithmetic must not wrap or overflow at 64-bit signed limits
+    Integer arithmetic must not wrap, overflow, or panic at 64-bit signed limits
     (`i64::MAX` / `i64::MIN`). Promote overflowing operations (including
-    `abs` on `i64::MIN`) to arbitrary-precision integers (Bignum).
+    `i64::MIN.abs()` and `i64::MIN / -1`) to arbitrary-precision integers (Bignum).
 
 - name: bignum_i64_max_squared
   template: "{{ 9223372036854775807 | times: 9223372036854775807 }}"
@@ -36,6 +36,61 @@ specs:
   hint: |
     Integer strings larger than `2^128` must coerce to exact arbitrary-precision
     integers for `plus`, `minus`, `divided_by`, and `modulo`.
+
+- name: divided_by_negative_bigint_floors_toward_neg_infinity
+  template: "{{ -10000000000000000001 | divided_by: 2 }}|{{ 10000000000000000001 | divided_by: -2 }}"
+  expected: "-5000000000000000001|-5000000000000000001"
+  complexity: 720
+  hint: |
+    BigInt division must use floor division toward negative infinity, matching
+    Fixnum division. Truncating BigInt division gives `-5000000000000000000`.
+
+- name: modulo_negative_bigint_matches_divisor_sign
+  template: "{{ -10000000000000000001 | modulo: 2 }}|{{ 10000000000000000001 | modulo: -2 }}"
+  expected: "1|-1"
+  complexity: 720
+  hint: |
+    Liquid modulo follows Ruby's floored remainder, so the non-zero result
+    always has the sign of the divisor for both small integers and BigInts.
+
+- name: modulo_small_integer_by_opposite_sign_bigint
+  template: "{{ -1 | modulo: 10000000000000000000 }}|{{ 1 | modulo: -10000000000000000000 }}"
+  expected: "9999999999999999999|-9999999999999999999"
+  complexity: 730
+  hint: |
+    When taking a small integer modulo a BigInt of opposite sign, `a % b` is
+    `a + b`, not `a`. Do not short-circuit `small % bigint` to `a` without
+    adjusting for opposite signs.
+
+- name: divided_by_and_modulo_bigint_reduced_to_zero_raises_error
+  template: "{% assign z = 10000000000000000000 | minus: 10000000000000000000 %}{{ 1 | divided_by: z }}|{{ 1 | modulo: z }}|{{ 10000000000000000000 | modulo: z }}"
+  render_errors: true
+  features: [inline_errors]
+  expected: "Liquid error (line 1): divided by 0|Liquid error (line 1): divided by 0|Liquid error (line 1): divided by 0"
+  complexity: 730
+  hint: |
+    A BigInt arithmetic operation whose result equals 0 must still be detected
+    as zero by `divided_by` and `modulo`, producing `"divided by 0"` rather than
+    panicking or bypassing zero detection.
+
+- name: bigint_reduced_to_small_integer_compares_and_indexes_equally
+  template: >-
+    {% assign a = 10000000000000000000 | minus: 9999999999999999995 -%}
+    {% assign i = 10000000000000000000 | minus: 9999999999999999999 -%}
+    {% if a == 5 %}EQ{% else %}NEQ{% endif %}|
+    {%- if a < 10 %}LT{% else %}NLT{% endif %}|
+    {{- a | at_least: 10 }}|
+    {{- a | at_most: 10 }}|
+    {%- case a %}{% when 5 %}CASE{% else %}NO{% endcase %}|
+    {{- arr[i] }}
+  environment:
+    arr: ["zero", "one"]
+  expected: "EQ|LT|10|5|CASE|one"
+  complexity: 735
+  hint: |
+    BigInt arithmetic that yields a value in Fixnum range must compare equal to,
+    order identically with, and index arrays identically to a small integer of
+    the same mathematical value.
 
 # ── Exact Integer vs Float comparison above 2^53 and 2^63 ────────────────────
 
@@ -72,14 +127,13 @@ specs:
 # ── BigDecimal intermediate arithmetic & coercion ────────────────────────────
 
 - name: bigdecimal_exact_decimal_addition
-  template: "{{ '0.1' | plus: '0.2' }}|{{ 0.1 | plus: 0.2 }}"
-  expected: "0.3|0.3"
+  template: "{{ '0.1' | plus: '0.2' }}|{{ 0.1 | plus: 0.2 }}|{{ 1.1 | minus: 0.9 }}|{{ 1 | divided_by: 0.3 }}|{{ 1 | divided_by: 0.6666666666666666 }}"
+  expected: "0.3|0.3|0.2|3.3333333333333335|1.5000000000000002"
   complexity: 660
   hint: |
-    QUIRK: Liquid's `plus` (and `minus`/`times`) performs decimal arithmetic
-    via `BigDecimal` before converting the result back to `Float`. Thus both
-    `'0.1' | plus: '0.2'` and `0.1 | plus: 0.2` render `"0.3"`, NOT
-    `"0.30000000000000004"`.
+    QUIRK: Liquid's math filters perform decimal arithmetic via `BigDecimal`
+    before converting the result back to `Float`. Thus `0.1 | plus: 0.2` renders
+    `"0.3"` (not `"0.30000000000000004"`) and `1.1 | minus: 0.9` renders `"0.2"`.
 
 - name: bigdecimal_cancellation_preserves_small_remainder
   template: "{{ '100000000000000000000.5' | minus: '100000000000000000000' }}"
@@ -130,13 +184,21 @@ specs:
     and `7 / -2` is `-4`, not `-3`.
 
 - name: divided_by_float_zero_returns_infinity
-  template: "{{ 1.0 | divided_by: 0.0 }}|{{ '1.0' | divided_by: '0.0' }}"
-  expected: "Infinity|Infinity"
+  template: "{{ 1.0 | divided_by: 0.0 }}|{{ -1.0 | divided_by: 0.0 }}|{{ 0.0 | divided_by: 0.0 }}|{{ '1.0' | divided_by: '0.0' }}"
+  expected: "Infinity|-Infinity|NaN|Infinity"
   complexity: 670
   hint: |
-    QUIRK: Dividing a float (or decimal string) by `0.0` produces IEEE 754
-    `"Infinity"` rather than raising `ZeroDivisionError` (unlike integer
-    `1 | divided_by: 0`, which raises `Liquid::ZeroDivisionError`).
+    QUIRK: Dividing a float (or decimal string) by `0.0` follows IEEE 754:
+    positive / `0.0` is `"Infinity"`, negative / `0.0` is `"-Infinity"`, and
+    `0.0 / 0.0` is `"NaN"`, rather than raising `ZeroDivisionError`.
+
+- name: nan_comparisons_are_unordered
+  template: "{% assign n = 0.0 | divided_by: 0.0 %}{% if n == n %}EQ{% else %}NEQ{% endif %}|{% if n != n %}NE{% else %}NNE{% endif %}"
+  expected: "NEQ|NE"
+  complexity: 675
+  hint: |
+    IEEE 754 `NaN` is unordered and never equal to itself: `n == n` is `false`
+    and `n != n` is `true`.
 
 - name: modulo_negative_integers_uses_floored_remainder
   template: "{{ -7 | modulo: 3 }}|{{ 7 | modulo: -3 }}|{{ -7 | modulo: -3 }}|{{ -6 | modulo: 3 }}"
@@ -166,13 +228,34 @@ specs:
     even): `2.5` rounds to `3`, `3.5` to `4`, `-2.5` to `-3`, `-3.5` to `-4`.
 
 - name: round_with_positive_zero_and_negative_precision
-  template: "{{ 2.55 | round: 1 }}|{{ '2.55' | round: 1 }}|{{ 1234 | round: -2 }}|{{ 1250 | round: -2 }}|{{ 3.7 | round: 0 }}"
-  expected: "2.6|2.6|1200|1300|4"
+  template: "{{ 2.55 | round: 1 }}|{{ '2.55' | round: 1 }}|{{ 2.675 | round: 2 }}|{{ 1.25 | round: 1 }}|{{ 1234 | round: -2 }}|{{ 1250 | round: -2 }}|{{ 3.7 | round: 0 }}"
+  expected: "2.6|2.6|2.68|1.3|1200|1300|4"
   complexity: 660
   hint: |
     `round: 0` returns an integer (`4`, not `4.0`). Negative precision rounds
     to powers of 10 (`1234 | round: -2` -> `1200`, `1250 | round: -2` -> `1300`).
-    `2.55 | round: 1` rounds to `2.6` via exact decimal rounding.
+    Decimal midpoints round half-away-from-zero in decimal (`2.675 | round: 2`
+    -> `2.68`, not binary `2.67`; `1.25 | round: 1` -> `1.3`).
+
+- name: round_integer_negative_places_large_values
+  template: "{{ 12345678901 | round: -10 }}|{{ 100000000000000000000 | round: -20 }}|{{ -10000000000000000000 | round: -1 }}|{{ 1234567890123456789012345 | round: -1 }}"
+  expected: "10000000000|100000000000000000000|-10000000000000000000|1234567890123456789012350"
+  complexity: 740
+  hint: |
+    Negative precision rounding on integers must work for powers of 10 beyond
+    `u32::MAX` (e.g. `-10`, `-20`) and for negative/large BigInts without
+    overflowing fixed-width integer powers or truncating through `i64`/`f64`.
+
+- name: round_large_float_returns_bigint
+  template: "{{ x | round }}|{{ y | round: -5 }}"
+  environment:
+    x: 1.0e+20
+    y: -1.0e+20
+  expected: "100000000000000000000|-100000000000000000000"
+  complexity: 745
+  hint: |
+    Rounding a finite float whose magnitude exceeds `i64::MAX` to 0 or negative
+    decimal places returns the exact BigInt rather than overflowing or panicking.
 
 - name: ceil_and_floor_on_negative_floats_and_strings
   template: "{{ -1.1 | ceil }}|{{ -1.1 | floor }}|{{ -1.0 | ceil }}|{{ -1.0 | floor }}|{{ '-1.1' | ceil }}|{{ '-1.1' | floor }}"

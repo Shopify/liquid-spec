@@ -201,3 +201,15 @@ specs:
     `base64_url_safe_encode` uses `-` and `_` (RFC 4648 §5) with NO `=`
     padding, and `base64_url_safe_decode` must accept unpadded URL-safe Base64
     strings (such as JWT header/payload segments).
+
+- name: contains_coercion_with_numbers_and_false
+  template: "{% if '123' contains 2 %}Y{% else %}N{% endif %}|{% if 'false' contains false %}Y{% else %}N{% endif %}|{% if arr contains '1' %}Y{% else %}N{% endif %}"
+  environment:
+    arr: [1, 2]
+  expected: "Y|N|N"
+  complexity: 600
+  hint: |
+    String `contains` coerces truthy right-hand values with `to_s` (`'123' contains 2`
+    is true) but returns `false` for falsy right-hand values (`'false' contains false`
+    is false). Array `contains` tests element equality without string coercion
+    (`[1, 2] contains '1'` is false).
