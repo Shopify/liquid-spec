@@ -1,0 +1,205 @@
+---
+_metadata:
+  hint: |
+    Unicode case-mapping (full Unicode titlecase/downcase/upcase), ASCII-only
+    whitespace trimming and blankness rules, ASCII-only number parsing, and
+    UTF-8 character-boundary string filters.
+
+specs:
+# ── Unicode capitalize (titlecase) ───────────────────────────────────────────
+
+- name: unicode_capitalize_sharp_s
+  template: "{{ 'ß' | capitalize }}|{{ 'ßtraße' | capitalize }}|{{ 'straße' | capitalize }}|{{ word | capitalize }}"
+  environment:
+    word: "ßTRASSE"
+  expected: "Ss|Sstraße|Straße|Sstrasse"
+  complexity: 620
+  hint: |
+    `capitalize` uses full Unicode titlecase for the first character and
+    downcase for the rest (matching Ruby's `String#capitalize`). Leading `ß`
+    (U+00DF) maps to `"Ss"` while subsequent `ß` stays `"ß"`.
+
+- name: unicode_capitalize_titlecase_digraphs
+  template: "{{ 'ǆemal' | capitalize }}|{{ 'Ǆemal' | capitalize }}|{{ 'ǅemal' | capitalize }}|{{ 'Aǅ' | capitalize }}"
+  expected: "ǅemal|ǅemal|ǅemal|Aǆ"
+  complexity: 650
+  hint: |
+    Unicode digraphs have distinct lowercase (`ǆ` U+01C6), titlecase (`ǅ`
+    U+01C5), and uppercase (`Ǆ` U+01C4) codepoints. `capitalize` must produce
+    the titlecase form at position 0 and lowercase after position 0.
+
+- name: unicode_capitalize_ligature_and_greek
+  template: "{{ 'ﬁsh' | capitalize }}|{{ 'ᾳ' | capitalize }}|{{ 'élan' | capitalize }}"
+  expected: "Fish|ᾼ|Élan"
+  complexity: 650
+  hint: |
+    Unicode `capitalize` expands ligatures like `ﬁ` (U+FB01) to `"Fi"` and
+    maps Greek ypogegrammeni `ᾳ` (U+1FB3) to `ᾼ` (U+1FBC).
+
+- name: unicode_capitalize_georgian_mtavruli
+  template: "{{ 'ანი' | capitalize }}|{{ 'ᲐᲜᲘ' | capitalize }}"
+  expected: "ანი|ანი"
+  complexity: 660
+  hint: |
+    QUIRK: Georgian Mkhedruli (`ანი`) has no titlecase mapping so it stays
+    unchanged, and Georgian Mtavruli uppercase (`ᲐᲜᲘ`) maps to Mkhedruli
+    lowercase (`ანი`) under Ruby's Unicode `capitalize`.
+
+# ── Unicode downcase & upcase ────────────────────────────────────────────────
+
+- name: unicode_downcase_titlecase_digraphs_and_greek
+  template: "{{ 'ǅemal' | downcase }}|{{ 'aǈ' | downcase }}|{{ 'ᾈ' | downcase }}"
+  expected: "ǆemal|aǉ|ᾀ"
+  complexity: 630
+  hint: |
+    `downcase` must lowercase Unicode titlecase codepoints (`ǅ` -> `ǆ`,
+    `ǈ` -> `ǉ`, `ᾈ` -> `ᾀ`), not just uppercase codepoints.
+
+- name: unicode_downcase_greek_sigma_uses_medial_form
+  template: "{{ 'ΣΑΣ' | downcase }}|{{ 'ΟΔΟΣ ΟΔΟΣ' | downcase }}"
+  expected: "σασ|οδοσ οδοσ"
+  complexity: 650
+  hint: |
+    QUIRK: Ruby's default `String#downcase` (without `:greek`) uses simple
+    context-insensitive Unicode case mapping, so `Σ` always lowercases to
+    medial `σ` (U+03C3), never final `ς` (U+03C2).
+
+- name: unicode_upcase_sharp_s_and_ligature
+  template: "{{ 'straße' | upcase }}|{{ 'ﬁsh' | upcase }}|{{ 'élan' | upcase }}"
+  expected: "STRASSE|FISH|ÉLAN"
+  complexity: 620
+  hint: |
+    `upcase` performs full Unicode uppercase expansion: `ß` -> `"SS"` and
+    `ﬁ` -> `"FI"`.
+
+# ── ASCII-only whitespace trimming & blankness ───────────────────────────────
+
+- name: trim_markers_keep_unicode_whitespace
+  template: "a\u3000{%- if true -%}b{%- endif -%}\u3000c|a\u2003{%- assign z = 1 -%}\u2003c|a\u00A0{%- assign z = 1 -%}\u00A0c"
+  expected: "a\u3000b\u3000c|a\u2003\u2003c|a\u00A0\u00A0c"
+  complexity: 640
+  hint: |
+    Whitespace-control markers (`{%-`, `-%}`, `{{-`, `-}}`) strip ONLY ASCII
+    whitespace (`[ \t\r\n\f\v]`). Non-ASCII Unicode spaces such as ideographic
+    space (U+3000), em space (U+2003), and NBSP (U+00A0) must be preserved.
+
+- name: trim_markers_strip_ascii_around_unicode_whitespace
+  template: "a \u3000 {%- assign z = 1 -%} \u3000 b"
+  expected: "a \u3000\u3000 b"
+  complexity: 640
+  hint: |
+    Whitespace trimming strips contiguous ASCII whitespace immediately adjacent
+    to the tag delimiter and stops at the first non-ASCII space (U+3000).
+
+- name: block_body_of_unicode_whitespace_is_not_blank
+  template: "X{% if true %}\u3000{% endif %}Y|X{% for i in (1..2) %}\u2003{% endfor %}Y|X{% unless false %}\u00A0{% endunless %}Y"
+  expected: "X\u3000Y|X\u2003\u2003Y|X\u00A0Y"
+  complexity: 650
+  hint: |
+    Liquid's blank-body suppression checks only ASCII whitespace. A block body
+    containing ideographic space (U+3000), em space (U+2003), or NBSP (U+00A0)
+    is NOT blank and must emit those characters.
+
+# ── ASCII-only number parsing ────────────────────────────────────────────────
+
+- name: number_parsing_non_ascii_digits_terminate_prefix
+  template: "{{ '123²' | plus: 0 }}|{{ '123٣' | plus: 0 }}|{{ '123①' | plus: 0 }}"
+  expected: "123|123|123"
+  complexity: 610
+  hint: |
+    String-to-number coercion in math filters (`plus`, `minus`, etc.) parses
+    only ASCII digits `0-9`. Non-ASCII Unicode digits (superscript `²`, Arabic-
+    Indic `٣`, circled `①`) terminate the numeric prefix cleanly.
+
+- name: number_parsing_nbsp_not_stripped_but_vertical_tab_is
+  template: "{{ nbsp_int | plus: 0 }}|{{ nbsp_float | plus: 0 }}|{{ vt_int | plus: 0 }}|{{ vt_float | plus: 0 }}"
+  environment:
+    nbsp_int: "\u00A042"
+    nbsp_float: "\u00A01.5"
+    vt_int: "\v42"
+    vt_float: "\v1.5"
+  expected: "0|0|42|1.5"
+  complexity: 630
+  hint: |
+    Leading ASCII whitespace (including `\v` vertical tab) is ignored when
+    coercing strings to numbers, whereas leading NBSP (U+00A0) is not ASCII
+    whitespace and causes coercion to yield `0`.
+
+# ── UTF-8 character-boundary string filters ──────────────────────────────────
+
+- name: utf8_replace_empty_pattern_inserts_at_char_boundaries
+  template: "{{ 'hé' | replace: '', '-' }}|{{ 'hé' | replace_first: '', '-' }}|{{ 'hé' | replace_last: '', '-' }}|{{ '' | replace: '', '-' }}"
+  expected: "-h-é-|-hé|hé-|-"
+  complexity: 600
+  hint: |
+    An empty search pattern `""` matches at UTF-8 character boundaries (never
+    byte boundaries): `replace` inserts at every boundary, `replace_first` at
+    the start, and `replace_last` at the end.
+
+- name: strip_handles_ascii_controls_including_nul_and_preserves_nbsp
+  template: "[{{ s | strip }}]|[{{ s | lstrip }}]|[{{ s | rstrip }}]"
+  environment:
+    s: "\u0000\u000b\u000c hi \u00a0\u0000"
+  expected: "[hi \u00a0]|[hi \u00a0\u0000]|[\u0000\u000b\u000c hi \u00a0]"
+  complexity: 640
+  hint: |
+    QUIRK: Ruby's `String#strip`/`lstrip`/`rstrip` strips ASCII whitespace
+    (space, `\t`, `\n`, `\r`, `\v`, `\f`) AND NUL (`\0`), while preserving
+    Unicode non-breaking space (U+00A0).
+
+- name: blank_rejects_nul_and_accepts_ascii_vertical_tab_and_form_feed
+  template: "{% if nul == blank %}B{% else %}NB{% endif %}|{% if vt == blank %}B{% else %}NB{% endif %}|{% if ff == blank %}B{% else %}NB{% endif %}"
+  environment:
+    nul: "\u0000"
+    vt: "\u000b"
+    ff: "\u000c"
+  expected: "NB|B|B"
+  complexity: 640
+  hint: |
+    QUIRK: Unlike `strip` (which strips NUL), `blank` treats NUL (`\0`) as
+    non-blank while treating vertical tab (`\v`, 0x0b) and form feed (`\f`,
+    0x0c) as blank. Note that Rust's `u8::is_ascii_whitespace` omits `\v`.
+
+- name: escape_preserves_multibyte_utf8
+  template: "{{ 'héllo & <wörld>' | escape }}|{{ 'héllo wörld' | escape }}"
+  expected: "héllo &amp; &lt;wörld&gt;|héllo wörld"
+  complexity: 580
+  hint: |
+    HTML escaping only replaces ASCII `&`, `<`, `>`, `"`, `'` and preserves
+    all multi-byte UTF-8 characters intact on both clean and dirty inputs.
+
+- name: strip_newlines_preserves_bare_cr_with_utf8
+  template: "{{ s | strip_newlines }}"
+  environment:
+    s: "hé\rllo\r\nwör\nld"
+  expected: "hé\rllowörld"
+  complexity: 590
+  hint: |
+    `strip_newlines` removes `\r\n` and `\n` (matching `/\r?\n/`), leaving bare
+    `\r` and multi-byte UTF-8 characters intact.
+
+- name: utf8_slice_and_size_count_codepoints_not_bytes
+  template: "{{ s | size }}|{{ s | slice: 0, 2 }}|{{ s | slice: 2, 2 }}|{{ s | slice: -2, 2 }}|{{ s | slice: -1 }}"
+  environment:
+    s: "aé日本🚀"
+  expected: "5|aé|日本|本🚀|🚀"
+  complexity: 600
+  hint: |
+    `size` and `slice` operate on Unicode codepoints (characters), not UTF-8
+    bytes: `"aé日本🚀"` has 5 characters (1 + 2 + 3 + 3 + 4 = 13 bytes).
+
+- name: utf8_split_empty_separator_splits_into_codepoints
+  template: "{{ 'aé日🚀' | split: '' | join: '-' }}"
+  expected: "a-é-日-🚀"
+  complexity: 580
+  hint: |
+    `split: ""` splits a string into individual Unicode codepoints, never into
+    raw UTF-8 bytes.
+
+- name: utf8_truncate_counts_codepoints
+  template: "{{ 'héllo🚀world' | truncate: 8, '…' }}"
+  expected: "héllo🚀w…"
+  complexity: 590
+  hint: |
+    `truncate` counts Unicode characters for both the target length and the
+    omission suffix (`…` is 1 character, leaving 7 characters of the input).

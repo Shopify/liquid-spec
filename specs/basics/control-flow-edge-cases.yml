@@ -1,0 +1,559 @@
+---
+_metadata:
+  hint: |
+    Control-flow edge cases covering interrupts (break/continue) inside capture,
+    ifchanged, tablerow, and include; case shared-body evaluation order and
+    blankness; unless/elsif chains; and assign/capture/increment scope overlap.
+
+specs:
+# ── ifchanged + interrupts ───────────────────────────────────────────────────
+
+- name: ifchanged_break_inside_for_preserves_partial_output
+  template: "{% for item in items %}{% ifchanged %}{{ item }}{% if item == 'x' %}{% break %}{% endif %}{% endifchanged %}{% endfor %}"
+  environment:
+    items: ["a", "a", "b", "b", "x", "y"]
+  expected: "abx"
+  complexity: 520
+  hint: |
+    When `break` executes inside `ifchanged`, Liquid still compares the partial
+    output rendered before the interrupt against the previous `ifchanged` value
+    and emits it if changed, then propagates the `break` to the enclosing loop.
+
+- name: ifchanged_break_at_top_level_emits_partial_output
+  template: "a{% ifchanged %}b{% break %}c{% endifchanged %}d"
+  expected: "ab"
+  complexity: 530
+  hint: |
+    QUIRK: Even outside a loop, `break` inside `ifchanged` flushes the partial
+    output rendered before `break` (`b`) and then aborts the remainder of the
+    template (`c` and `d` are not rendered).
+
+- name: ifchanged_continue_at_top_level_emits_partial_output
+  template: "a{% ifchanged %}b{% continue %}c{% endifchanged %}d"
+  expected: "ab"
+  complexity: 530
+  hint: |
+    QUIRK: Outside a loop, `continue` inside `ifchanged` behaves like `break`:
+    it flushes the partial output rendered before `continue` and stops rendering
+    the rest of the template.
+
+- name: ifchanged_nested_break_preserves_both_prefixes
+  template: "a{% ifchanged %}b{% ifchanged %}c{% break %}d{% endifchanged %}e{% endifchanged %}f"
+  expected: "abc"
+  complexity: 560
+  hint: |
+    Nested `ifchanged` blocks each buffer their own output. When `break` fires
+    in the inner block, the inner block flushes `c` into the outer `ifchanged`
+    buffer, which then flushes `bc` to the output before stopping.
+
+- name: ifchanged_in_tablerow_break_runs_cleanup
+  template: "a{% tablerow i in (1..2) cols:1 %}{{ i }}{% ifchanged %}b{% break %}c{% endifchanged %}z{% endtablerow %}d"
+  expected: "a<tr class=\"row1\">\n<td class=\"col1\">1b</td></tr>\nd"
+  complexity: 580
+  hint: |
+    When `break` fires inside `ifchanged` within a `tablerow`, `ifchanged`
+    flushes its partial output (`b`) into the current cell, and `tablerow`
+    closes the open `<td>` and `<tr>` tags before continuing after `endtablerow`.
+
+- name: ifchanged_in_tablerow_continue_runs_cleanup
+  template: "a{% tablerow i in (1..2) cols:1 %}{{ i }}{% ifchanged %}b{% continue %}c{% endifchanged %}z{% endtablerow %}d"
+  expected: "a<tr class=\"row1\">\n<td class=\"col1\">1b</td></tr>\n<tr class=\"row2\"><td class=\"col1\">2</td></tr>\nd"
+  complexity: 580
+  hint: |
+    On iteration 1, `ifchanged` emits `b` and remembers `"b"` before `continue`
+    closes the cell/row. On iteration 2, `ifchanged` again renders `"b"` before
+    `continue`, which matches the remembered `"b"` and is suppressed.
+
+# ── capture + interrupts ─────────────────────────────────────────────────────
+
+- name: capture_break_at_top_level_aborts_without_assigning
+  template: "a{% capture x %}b{% break %}c{% endcapture %}d{{ x }}"
+  expected: "a"
+  complexity: 520
+  hint: |
+    When `break` fires inside a top-level `capture`, the interrupt aborts the
+    rest of the template after `endcapture` so `d{{ x }}` never renders.
+
+- name: capture_continue_at_top_level_aborts_without_assigning
+  template: "a{% capture x %}b{% continue %}c{% endcapture %}d{{ x }}"
+  expected: "a"
+  complexity: 520
+  hint: |
+    When `continue` fires inside a top-level `capture`, the unhandled interrupt
+    aborts the remainder of the template after `endcapture`.
+
+- name: capture_break_inside_for_assigns_partial_output
+  template: "{% for i in (1..3) %}{% capture x %}CAP{{ i }}{% if forloop.first %}{% break %}{% endif %}{% endcapture %}{{ x }}{% endfor %}|{{ x }}|"
+  expected: "|CAP1|"
+  complexity: 540
+  hint: |
+    `capture` always assigns its buffered output (rendered up to the interrupt)
+    before propagating `break` to the enclosing `for` loop. The `{{ x }}` inside
+    the loop body is skipped by `break`, but `x` holds `"CAP1"` after the loop.
+
+- name: capture_break_inside_for_empty_partial_overwrites_prior_value
+  template: "{% for i in items %}{% capture x %}{% if i == 2 %}{% break %}{% endif %}cap-{{ i }}{% endcapture %}|{{ x }}{% endfor %} | x={{ x }}"
+  environment:
+    items: [1, 2, 3]
+  expected: "|cap-1 | x="
+  complexity: 560
+  hint: |
+    QUIRK: On iteration 2, `break` fires at the start of `capture` before any
+    text is emitted, so `capture` assigns `""` to `x`, overwriting `"cap-1"`
+    from iteration 1.
+
+- name: capture_in_tablerow_break_assigns_and_closes_row
+  template: "a{% tablerow i in (1..2) cols:1 %}{{ i }}{% capture x %}b{% break %}c{% endcapture %}z{% endtablerow %}d{{ x }}"
+  expected: "a<tr class=\"row1\">\n<td class=\"col1\">1</td></tr>\ndb"
+  complexity: 580
+  hint: |
+    Inside `tablerow`, `break` in `capture` assigns the partial buffer (`"b"`)
+    to `x`, closes the open `<td>`/`<tr>`, and resumes rendering after
+    `endtablerow` where `x` is `"b"`.
+
+- name: capture_nested_break_in_tablerow_assigns_both_buffers
+  template: "a{% tablerow i in (1..2) cols:1 %}{{ i }}{% capture outer %}o{% capture inner %}b{% break %}{% endcapture %}p{% endcapture %}z{% endtablerow %}d{{ outer }}{{ inner }}"
+  expected: "a<tr class=\"row1\">\n<td class=\"col1\">1</td></tr>\ndob"
+  complexity: 600
+  hint: |
+    Nested `capture` blocks each commit their partial buffer on `break`:
+    `inner` receives `"b"`, `outer` receives `"o"`, and `tablerow` closes its
+    open cell and row cleanly.
+
+# ── case shared bodies & blankness ───────────────────────────────────────────
+
+- name: case_when_duplicate_values_runs_body_per_match
+  template: "{% case x %}{% when 1, 1 %}A{% when 1, 2, 1 %}B{% endcase %}"
+  environment:
+    x: 1
+  expected: "AABB"
+  complexity: 550
+  hint: |
+    QUIRK: Liquid evaluates every `when` condition value in order and renders
+    the branch body once for EACH matching value — it does not short-circuit
+    after the first match in a `when` clause or across `when` clauses.
+
+- name: case_when_or_duplicate_values_runs_body_per_match
+  template: "{% case x %}{% when 1 or 2 or 1 or 1 %}A{% endcase %}"
+  environment:
+    x: 1
+  expected: "AAA"
+  complexity: 550
+  hint: |
+    `or`-separated values in a `when` clause follow the same rule as
+    comma-separated values: each matching expression triggers one execution of
+    the branch body.
+
+- name: case_when_integer_and_float_both_match
+  template: "{% case x %}{% when 1, 1.0 %}A{% endcase %}"
+  environment:
+    x: 1
+  expected: "AA"
+  complexity: 560
+  hint: |
+    Because `1 == 1.0` in Liquid, both values in `{% when 1, 1.0 %}` match
+    `x = 1`, rendering the body twice.
+
+- name: case_else_between_whens_runs_only_if_nothing_matched_yet
+  template: "{% case x %}{% when 1, 1 %}a{% else %}e{% when 2, 2 %}b{% else %}f{% endcase %}"
+  environment:
+    x: 2
+  expected: "ebb"
+  complexity: 590
+  hint: |
+    QUIRK: `case` tracks an `execute_else_block` flag that starts `true` and
+    becomes `false` on the first matching `when`. An `{% else %}` placed before
+    a matching `{% when %}` executes because nothing has matched yet, and then
+    the later `{% when 2, 2 %}` still runs twice (setting the flag to `false` so
+    the final `{% else %}` does not run).
+
+- name: case_when_body_mutation_visible_to_later_values
+  template: "{% assign x = 2 %}{% case x %}{% when 2, 3 %}{% assign x = 3 %}[{{ x }}]{% endcase %}"
+  expected: "[3][3]"
+  complexity: 600
+  hint: |
+    QUIRK: Liquid re-evaluates the `case` left-hand expression (`x`) for each
+    `when` value comparison. Mutating `x` from `2` to `3` in the body causes the
+    second value `3` in the same `when` clause to also match!
+
+- name: case_when_conditional_break_leaves_on_second_run
+  template: "{% assign n = 0 %}{% for i in (1..3) %}{% case i %}{% when 1, 1 %}{% assign n = n | plus: 1 %}{% if n == 2 %}{% break %}{% endif %}[{{ n }}]{% endcase %}{% endfor %}|{{ n }}"
+  expected: "[1]|2"
+  complexity: 610
+  hint: |
+    Interrupts (`break`/`continue`) inside a multi-match `when` body immediately
+    stop further value matches in the `case` tag and propagate to the enclosing
+    `for` loop.
+
+- name: case_stray_text_before_first_when_keeps_branch_whitespace
+  template: "S{% case a %}junk{% when 'x' %}\n        {% assign b = 1 %}{% endcase %}E"
+  environment:
+    a: "x"
+  expected: "S\n        E"
+  complexity: 620
+  hint: |
+    QUIRK: A `case` block is only considered blank (suppressing whitespace-only
+    branch output) if ALL of its child bodies—including the discarded pre-`when`
+    body—are blank. Non-whitespace text before the first `when` is not rendered,
+    but it marks the `case` non-blank so branch whitespace is preserved.
+
+- name: case_whitespace_before_first_when_stays_blank
+  template: "S{% case a %}   {% when 'x' %}\n        {% assign b = 1 %}{% endcase %}E"
+  environment:
+    a: "x"
+  expected: "SE"
+  complexity: 620
+  hint: |
+    When the pre-`when` region contains only whitespace and every branch body
+    is blank (only whitespace and non-rendering tags like `assign`), the entire
+    `case` is blank and suppresses its whitespace output.
+
+# ── unless + elsif chains ────────────────────────────────────────────────────
+
+- name: unless_elsif_chain_evaluates_subsequent_arms_without_inverting
+  template: "{% unless a %}A{% elsif b %}B{% elsif c %}C{% else %}D{% endunless %}"
+  environment:
+    a: true
+    b: false
+    c: true
+  expected: "C"
+  complexity: 530
+  hint: |
+    In `{% unless a %}...{% elsif b %}...{% elsif c %}...{% else %}...{% endunless %}`,
+    only the initial `unless` condition is negated. Subsequent `elsif` arms are
+    tested positively just like in an `if` tag.
+
+- name: unless_elsif_chain_falls_through_to_else
+  template: "{% unless a %}A{% elsif b %}B{% elsif c %}C{% else %}D{% endunless %}"
+  environment:
+    a: true
+    b: false
+    c: false
+  expected: "D"
+  complexity: 530
+  hint: |
+    When the `unless` condition is truthy (so the first arm is skipped) and all
+    `elsif` conditions are falsy, the `else` branch renders.
+
+# ── tablerow edge cases ──────────────────────────────────────────────────────
+
+- name: tablerow_empty_array_with_break_still_renders_empty_row
+  template: "{% tablerow x in items cols:1 %}{% break %}{% endtablerow %}|"
+  environment:
+    items: []
+  expected: "<tr class=\"row1\">\n</tr>\n|"
+  complexity: 540
+  hint: |
+    A `tablerow` over an empty collection never executes its body (so `break`
+    is never reached) and still emits the empty `<tr class="row1">\n</tr>\n`
+    wrapper.
+
+- name: tablerow_nil_attributes_render_empty_row
+  template: "{% tablerow i in (1..3) cols: nil limit: nil offset: nil %}{{ i }}{% endtablerow %}"
+  expected: "<tr class=\"row1\">\n</tr>\n"
+  complexity: 560
+  hint: |
+    QUIRK: In `tablerow`, `limit: nil` coerces `nil` via `to_integer` to `0`
+    (zero iterations) rather than unlimited, so the tag renders an empty
+    `<tr class="row1">\n</tr>\n` without raising an invalid-integer error.
+
+- name: tablerow_invalid_cols_raises_even_on_empty_collection
+  template: "{% tablerow x in items cols: items %}{% endtablerow %}"
+  environment:
+    items: []
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid integer
+  complexity: 580
+  hint: |
+    `tablerow` validates `cols` (via integer coercion) even when the collection
+    is empty. Passing an array as `cols:` must raise `Liquid::ArgumentError:
+    invalid integer`.
+
+- name: tablerow_include_break_closes_row
+  template: "{% tablerow i in (1..4) cols:2 %}{{ i }}{% include 'check' with i %}{% endtablerow %}end"
+  filesystem:
+    check.liquid: "{% if check == 2 %}{% break %}{% endif %}"
+  expected: "<tr class=\"row1\">\n<td class=\"col1\">1</td><td class=\"col2\">2</td></tr>\nend"
+  complexity: 600
+  hint: |
+    A `break` executed inside an `include` partial propagates out to the
+    enclosing `tablerow` loop, closing the current `<td>` and `<tr>` cleanly.
+
+- name: tablerow_include_continue_skips_rest_of_cell
+  template: "{% tablerow i in (1..4) cols:2 %}{{ i }}{% include 'check' with i %}X{% endtablerow %}end"
+  filesystem:
+    check.liquid: "{% if check == 2 %}{% continue %}{% endif %}"
+  expected: "<tr class=\"row1\">\n<td class=\"col1\">1X</td><td class=\"col2\">2</td></tr>\n<tr class=\"row2\"><td class=\"col1\">3X</td><td class=\"col2\">4X</td></tr>\nend"
+  complexity: 600
+  hint: |
+    A `continue` inside an `include` partial skips the rest of the current
+    `tablerow` cell (`X`) and advances to the next iteration.
+
+# ── assign / capture / increment / decrement overlap ─────────────────────────
+
+- name: capture_then_increment_local_shadows_counter
+  template: "{% capture c %}A{% endcapture %}{% increment c %}{{ c }}"
+  expected: "0A"
+  complexity: 540
+  hint: |
+    `capture` writes to the primary variable scope, while `increment` stores
+    counters in a separate environment scope. Reading `{{ c }}` finds the
+    captured local `"A"`, not the counter `1`.
+
+- name: assign_conditional_skipped_falls_through_to_increment_counter
+  template: "{% if cond %}{% assign c = 'x' %}{% endif %}{% increment c %}{{ c }}"
+  environment:
+    cond: false
+  expected: "01"
+  complexity: 550
+  hint: |
+    Because the `if` branch is not taken, `c` is never defined in the local
+    scope, so `{{ c }}` falls through to the `increment` counter (`1`).
+
+- name: assign_conditional_taken_shadows_increment_counter
+  template: "{% if cond %}{% assign c = 'x' %}{% endif %}{% increment c %}{{ c }}"
+  environment:
+    cond: true
+  expected: "0x"
+  complexity: 550
+  hint: |
+    When the `if` branch executes, `assign` defines `c` in the local scope,
+    which shadows the `increment` counter on subsequent `{{ c }}` lookups.
+
+- name: increment_counter_survives_for_loop_variable_collision
+  template: "{% increment c %}{% for c in (1..2) %}{% increment c %}{% endfor %}|{{ c }}|"
+  expected: "012|3|"
+  complexity: 570
+  hint: |
+    A `for` loop variable `c` lives in the inner loop scope and does not reset
+    or overwrite the `increment` counter `c` in the outer environment. After
+    the loop exits, `{{ c }}` reads the counter value `3`.
+
+- name: decrement_counter_survives_for_loop_variable_collision
+  template: "{% decrement c %}{% for c in (1..2) %}{% decrement c %}{% endfor %}|{{ c }}|"
+  expected: "-1-2-3|-3|"
+  complexity: 570
+  hint: |
+    Just like `increment`, `decrement` maintains its counter independently of
+    a `for` loop variable with the same name.
+
+- name: assign_self_read_error_preserves_previous_value
+  template: "{% assign x = 5 %}{% assign x = x | divided_by: 0 %}|{{ x }}|"
+  render_errors: true
+  features: [inline_errors]
+  expected: "|5|"
+  complexity: 610
+  hint: |
+    When an `assign` expression raises a runtime error (such as division by
+    zero) in inline-error mode, the assignment does NOT occur and `x` retains
+    its previous value (`5`).
+
+# ── include + interrupts & scope propagation ─────────────────────────────────
+
+- name: include_break_preserves_assign_before_and_skips_after
+  template: "{% assign x = 'init' %}{% for item in items %}{% assign x = item %}{% include 'maybe_break' %}{% assign x = 'after' %}{% endfor %}{{ x }}"
+  environment:
+    items: ["go", "stop", "go"]
+  filesystem:
+    maybe_break.liquid: "{% if item == 'stop' %}{% break %}{% endif %}"
+  expected: "stop"
+  complexity: 590
+  hint: |
+    `include` shares the caller's variable scope and propagates `break` out to
+    the enclosing `for` loop. On `"stop"`, `x` is set to `"stop"`, the partial
+    breaks, and `{% assign x = 'after' %}` is skipped.
+
+- name: include_continue_preserves_assign_before_and_skips_after
+  template: "{% assign x = 'init' %}{% for item in items %}{% assign x = item %}{% include 'maybe_continue' %}{% assign x = 'after' %}{% endfor %}{{ x }}"
+  environment:
+    items: ["go", "skip"]
+  filesystem:
+    maybe_continue.liquid: "{% if item == 'skip' %}{% continue %}{% endif %}"
+  expected: "skip"
+  complexity: 590
+  hint: |
+    `continue` inside an `include` partial skips the remainder of the current
+    loop iteration (`{% assign x = 'after' %}`), leaving `x` as `"skip"`.
+
+- name: include_break_in_nested_loops_breaks_inner_only
+  template: "{% for i in (1..2) %}[{% for j in (1..3) %}({{ i }}.{{ j }}){% include 'stop_inner' %}{% endfor %}]{% endfor %}"
+  filesystem:
+    stop_inner.liquid: "{% break %}"
+  expected: "[(1.1)][(2.1)]"
+  complexity: 600
+  hint: |
+    A `break` inside an `include` partial breaks only the innermost enclosing
+    `for` loop, allowing the outer loop to continue normally.
+
+- name: include_kwarg_local_shadow_persists_inside_partial_after_assign
+  template: "{% include 'p', x: 'BOUND' %} | x={{ x }}"
+  filesystem:
+    p.liquid: "{% assign x = 'in-p' %}[x={{ x }}]"
+  expected: "[x=BOUND] | x=in-p"
+  complexity: 640
+  hint: |
+    QUIRK: `include` binds keyword arguments (`x: 'BOUND'`) in a nested inner
+    scope while `assign` writes to the outer (document) scope! Inside the
+    partial, reading `{{ x }}` still sees the inner kwarg `"BOUND"`, while
+    after the partial returns, the outer scope holds `"in-p"`.
+
+- name: include_with_as_local_shadow_persists_inside_partial_after_assign
+  template: "{% assign x = 'OUT' %}{% include 'p' with 'BOUND' as x %} | x={{ x }}"
+  filesystem:
+    p.liquid: "{% assign x = 'in-p' %}[x={{ x }}]"
+  expected: "[x=BOUND] | x=in-p"
+  complexity: 640
+  hint: |
+    QUIRK: Like keyword arguments, `{% include 'p' with val as x %}` binds `x`
+    in the partial's inner scope while `assign x = 'in-p'` mutates the outer
+    scope, so inside `p` `{{ x }}` reads `"BOUND"` and outside `{{ x }}` reads
+    `"in-p"`.
+
+- name: include_assign_then_parent_increment_shadows_counter
+  template: "{% include 'assigner' %}{% increment x %}{{ x }}"
+  filesystem:
+    assigner.liquid: "{% assign x = 'v' %}"
+  expected: "0v"
+  complexity: 610
+  hint: |
+    Because `include` shares the caller's outer variable scope, an `assign`
+    inside an included partial persists after the partial returns and shadows
+    a subsequent `{% increment x %}` counter.
+
+# ── liquid tag edge cases ────────────────────────────────────────────────────
+
+- name: liquid_tag_empty_body_line_numbers
+  template: "{% liquid\n\n%}\n{{ 1 | divided_by: 0 }}"
+  render_errors: true
+  features: [inline_errors]
+  expected: "\nLiquid error (line 4): divided by 0"
+  complexity: 580
+  hint: |
+    Multi-line empty `{% liquid ... %}` tags must still advance the parser's
+    line counter for every newline inside the tag so subsequent error line
+    numbers remain accurate.
+
+- name: liquid_tag_with_trailing_blank_line
+  template: "[{% liquid\n  echo 'x'\n\n%}]"
+  expected: "[x]"
+  complexity: 520
+  hint: |
+    Trailing blank lines inside a `{% liquid ... %}` tag are ignored and emit
+    no output.
+
+- name: whitespace_only_output_tag_renders_empty
+  template: "before{{- -}}after"
+  expected: "beforeafter"
+  complexity: 520
+  hint: |
+    An output tag whose expression is empty or whitespace-only (`{{- -}}`)
+    renders as empty string while still applying its whitespace trim markers.
+
+# ── High-friction edge cases from build logs ─────────────────────────────────
+
+- name: forloop_captured_via_assign_retains_post_loop_index
+  template: "{% assign outer = nil %}{% for x in (0..1) %}{% assign outer = forloop %}{% endfor %}{{ outer.index0 }}|{{ outer.index }}|{{ outer.length }}"
+  expected: "2|3|2"
+  complexity: 630
+  hint: |
+    QUIRK: `forloop` is a mutable drop object whose internal counter advances
+    after each iteration (including the final one). Capturing `forloop` with
+    `{% assign outer = forloop %}` and reading it after `{% endfor %}` observes
+    the post-incremented `index0 == length` (`2`) and `index == length + 1` (`3`).
+
+- name: for_offset_continue_clamps_when_previous_offset_exceeds_length
+  template: "{% for i in arr limit:2 offset:10 %}{{ i }}{% endfor %}|{% for i in arr offset:continue %}{{ i }}{% endfor %}"
+  environment:
+    arr: [1, 2, 3]
+  expected: "|"
+  complexity: 600
+  hint: |
+    When a `for` loop specifies an `offset` larger than the collection length,
+    the stored resume offset for `offset:continue` is at least the collection
+    length (not `0`), so a subsequent `offset:continue` loop over the same
+    collection yields zero items.
+
+- name: doc_tag_ignores_malformed_syntax_and_nested_raw
+  template: "A{% doc %}\n{% {{ {% if true %} {% raw %}\n{%- enddoc %}B"
+  expected: "AB"
+  complexity: 570
+  hint: |
+    `{% doc %}` consumes all raw text verbatim until `{% enddoc %}` (including
+    `{%- enddoc %}`), ignoring malformed Liquid delimiters (`{% {{`), unclosed
+    tags, and nested `{% raw %}` tags inside it.
+
+- name: raw_tag_preserves_unclosed_delimiters
+  template: "{% raw %}{{ {% {% if true %}{% endraw %}"
+  expected: "{{ {% {% if true %}"
+  complexity: 540
+  hint: |
+    `{% raw %}` scans raw source text verbatim until `{% endraw %}` without
+    attempting to tokenize or parse inner `{{` or `{%` delimiters.
+
+- name: comment_inside_liquid_tag_hides_else_and_endif
+  template: "{% liquid\n  if 1 != 1\n  comment\n  else\n    echo 123\n  endcomment\n  endif\n%}ok"
+  expected: "ok"
+  complexity: 590
+  hint: |
+    A `comment` ... `endcomment` block inside `{% liquid %}` suppresses all
+    lines between them—including `else` and `endif`—so they do not affect the
+    enclosing `if` structure.
+
+- name: render_forbids_nested_include_tag
+  template: "{% render 'outer' %}"
+  filesystem:
+    outer.liquid: "{% include 'inner' %}"
+    inner.liquid: "hi"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - include usage is not allowed in this context
+  complexity: 620
+  hint: |
+    Inside a partial loaded via `{% render %}`, the `{% include %}` tag is
+    disabled and must raise a render error (`include usage is not allowed in
+    this context`).
+
+- name: forloop_bracket_lookup_all_properties
+  template: "{% for x in (1..3) %}[{{ forloop['length'] }},{{ forloop['index'] }},{{ forloop['index0'] }},{{ forloop['rindex'] }},{{ forloop['rindex0'] }},{{ forloop['first'] }},{{ forloop['last'] }}]{% endfor %}"
+  expected: "[3,1,0,3,2,true,false][3,2,1,2,1,false,false][3,3,2,1,0,false,true]"
+  complexity: 540
+  hint: |
+    `forloop` is a drop supporting both dot (`forloop.length`) and bracket
+    (`forloop['length']`) lookup for all standard properties: `length`, `index`,
+    `index0`, `rindex`, `rindex0`, `first`, and `last`.
+
+- name: render_for_missing_partial_raises_even_on_empty_collection
+  template: "{% render 'missing' for items %}"
+  environment:
+    items: []
+  filesystem: {}
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - Could not find
+  complexity: 620
+  hint: |
+    `{% render 'name' for items %}` resolves and loads the partial template
+    from the filesystem BEFORE iterating `items`, so a missing partial raises
+    `Could not find asset` even when `items` is empty.
+
+- name: for_limit_exceeding_i32_max_renders_all_items
+  template: "{% for i in (1..3) limit: 2147483648 %}{{ i }}{% endfor %}"
+  expected: "123"
+  complexity: 630
+  hint: |
+    `for` loop `limit:` values larger than `i32::MAX` (`2147483648`) must be
+    parsed as 64-bit/arbitrary integers without overflowing to negative or
+    raising an error; when `limit` exceeds the collection size, all items
+    render.
+
+- name: for_repeated_offset_attribute_uses_last_value
+  template: "{% for i in (1..5) offset: 1 offset: 2 %}{{ i }}{% endfor %}"
+  expected: "345"
+  complexity: 610
+  hint: |
+    When a `for` tag repeats a named attribute (`offset: 1 offset: 2`), later
+    occurrences overwrite earlier ones so `offset: 2` takes effect.

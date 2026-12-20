@@ -1,0 +1,238 @@
+---
+_metadata:
+  hint: |
+    Subtle Ruby-derived Liquid semantics: collection filter equality and
+    ordering (uniq, compact, sort_natural, sum, slice), ISO-8601 date
+    formatting edge cases, escape_once entity preservation, leading-zero
+    integer literals, cycle with typed literals, and for-loop over strings.
+
+specs:
+# ── Collection filters: uniq, compact, sort_natural, sum, slice ──────────────
+
+- name: uniq_distinguishes_int_float_and_string_via_ruby_eql
+  template: "{{ arr | uniq | join: ',' }}"
+  environment:
+    arr: [1, 1.0, "1", 1, true, false, null, null]
+  expected: "1,1.0,1,true,false,"
+  complexity: 640
+  hint: |
+    QUIRK: `uniq` uses Ruby `eql?` (type-sensitive equality), NOT Liquid `==`.
+    `1`, `1.0`, and `"1"` are all distinct in `uniq`, while duplicate `1` and
+    duplicate `nil` are deduplicated.
+
+- name: uniq_with_partially_missing_property_keeps_one_nil_key_entry
+  template: "{% assign u = items | uniq: 'opt' %}{% for x in u %}{{ x.id }} {% endfor %}"
+  environment:
+    items:
+      - id: "1"
+        opt: "A"
+      - id: "2"
+      - id: "3"
+        opt: "A"
+      - id: "4"
+  expected: "1 2 "
+  complexity: 650
+  hint: |
+    When `uniq: 'opt'` encounters hashes missing `'opt'`, their key evaluates
+    to `nil`. The first missing-property item is kept and subsequent items
+    without `'opt'` are deduplicated against that `nil` key.
+
+- name: compact_removes_only_nil_preserving_false_empty_and_zero
+  template: "{{ arr | compact | join: '|' }}"
+  environment:
+    arr: [null, false, "", 0, "a", null]
+  expected: "false||0|a"
+  complexity: 600
+  hint: |
+    `compact` strips ONLY `nil` elements. Falsy or empty values such as
+    `false`, `""`, and `0` must be preserved.
+
+- name: sort_natural_orders_strings_case_insensitively_lexicographically
+  template: "{{ arr | sort_natural | join: ',' }}"
+  environment:
+    arr: ["b", "A", "a", "B", "2", "10"]
+  expected: "10,2,A,a,b,B"
+  complexity: 630
+  hint: |
+    QUIRK: Despite its name, `sort_natural` is case-insensitive lexicographic
+    sorting (`downcase` comparison), NOT numeric-chunk natural sorting: `"10"`
+    sorts before `"2"`.
+
+- name: sum_coerces_mixed_numeric_types_and_ignores_non_numeric
+  template: "{{ arr | sum }}"
+  environment:
+    arr: [1, 2.5, "3.5", null, "abc"]
+  expected: "7.0"
+  complexity: 620
+  hint: |
+    `sum` coerces numeric strings (`"3.5"` -> `3.5`) and treats `nil` and
+    non-numeric strings (`"abc"`) as `0`.
+
+- name: slice_single_index_on_array_returns_one_element_array
+  template: "{% assign s = items | slice: 0 %}{% for item in s %}{{ item.title }}{% endfor %}|{{ s | size }}"
+  environment:
+    items:
+      - title: "First"
+      - title: "Second"
+  expected: "First|1"
+  complexity: 610
+  hint: |
+    `slice` with a single index on an array returns a 1-element array (not the
+    bare element), so iterating over the result with `for` yields that single
+    hash/element cleanly.
+
+# ── Date filter edge cases ───────────────────────────────────────────────────
+
+- name: date_iso8601_utc_leap_day_and_format_specifiers
+  template: "{{ '2024-02-29T12:34:56Z' | date: '%Y-%m-%d %H:%M:%S j=%j W=%V u=%u w=%w' }}"
+  expected: "2024-02-29 12:34:56 j=060 W=09 u=4 w=4"
+  complexity: 650
+  hint: |
+    `date` parses ISO 8601 UTC timestamps (including leap day Feb 29) and
+    supports strftime specifiers including day-of-year `%j` (`060`), ISO week
+    `%V` (`09`), ISO weekday `%u` (1=Mon..7=Sun), and weekday `%w` (0=Sun..6=Sat).
+
+- name: date_passthrough_on_invalid_string_and_nil
+  template: "[{{ 'not-a-date' | date: '%Y' }}]|[{{ nil | date: '%Y' }}]"
+  expected: "[not-a-date]|[]"
+  complexity: 600
+  hint: |
+    When `date` receives an unparseable string, it returns the input string
+    unchanged. When given `nil`, it returns `nil` (renders as empty string).
+
+# ── Escaping & default filter ────────────────────────────────────────────────
+
+- name: escape_once_preserves_valid_entities_and_escapes_bare_ampersands
+  template: "{{ s | escape_once }}"
+  environment:
+    s: "B &#&B&&;&amp;&lt;&rep3l;;&&#x51;"
+  expected: "B &amp;#&amp;B&amp;&amp;;&amp;&lt;&amp;rep3l;;&amp;&amp;#x51;"
+  complexity: 660
+  hint: |
+    `escape_once` escapes HTML special characters without double-escaping
+    already-valid entities (`&amp;`, `&lt;`, `&#x51;`), while still escaping
+    bare `&` and malformed entity-like sequences (`&#`, `&rep3l;`, `&&`).
+
+- name: default_filter_with_zero_false_and_allow_false
+  template: "{{ 0 | default: 'x' }}|{{ false | default: 'x' }}|{{ false | default: 'x', allow_false: true }}|{{ '' | default: 'x', allow_false: true }}"
+  expected: "0|x|false|x"
+  complexity: 600
+  hint: |
+    `default` replaces `nil`, `false`, and empty strings/arrays/hashes, while
+    keeping `0`. Passing `allow_false: true` preserves `false` while still
+    replacing `nil` and empty values (`""`).
+
+# ── Literals, cycle, and for-over-string ─────────────────────────────────────
+
+- name: integer_literal_with_leading_zeros_is_decimal_not_octal
+  template: "{{ 007 }}|{% if 007 == 7 %}EQ{% endif %}"
+  expected: "7|EQ"
+  complexity: 600
+  hint: |
+    Liquid parses integer literals with leading zeros (`007`, `08`) as base-10
+    decimal integers, never as octal.
+
+- name: cycle_accepts_int_bool_float_and_range_literals
+  template: "{% cycle 1, true, 1.5, (1..3) %}-{% cycle 1, true, 1.5, (1..3) %}-{% cycle 1, true, 1.5, (1..3) %}-{% cycle 1, true, 1.5, (1..3) %}"
+  expected: "1-true-1.5-1..3"
+  complexity: 610
+  hint: |
+    `cycle` values can be any Liquid expression, including integers, booleans,
+    floats, and ranges, not only strings and variables.
+
+- name: for_over_string_yields_whole_string_once_or_runs_else_when_empty
+  template: "{% for c in 'abc' %}[{{ c }}]{% endfor %}|{% for c in '' %}[{{ c }}]{% else %}EMPTY{% endfor %}"
+  expected: "[abc]|EMPTY"
+  complexity: 600
+  hint: |
+    Iterating a `for` loop over a non-empty string yields the entire string as
+    a single item (NOT individual characters). An empty string `""` yields zero
+    iterations and runs the `else` branch.
+
+# ── High-friction Ruby filter & range quirks from build logs ─────────────────
+
+- name: replace_interprets_ruby_gsub_backreferences
+  template: "{{ 'toto' | replace: 't', '\\0' }}|{{ 'toto' | replace: 't', '\\1' }}|{{ 'toto' | replace: 't', '\\&' }}|{{ 'toto' | replace: 't', '\\\\' }}|{{ 'toto' | replace: 't', '\\`' }}|{{ 'toto' | replace: 't', \"\\'\" }}"
+  expected: "toto|oo|toto|\\o\\o|otoo|otoooo"
+  complexity: 700
+  hint: |
+    QUIRK: Liquid's `replace` delegates to Ruby's `String#gsub(pattern, repl)`,
+    which interprets backslash sequences in the replacement string: `\0` and
+    `\&` insert the matched text, `\1` inserts empty string (no capture group),
+    `\\` unescapes to a literal `\`, `` \` `` inserts the pre-match prefix, and
+    `\'` inserts the post-match suffix.
+
+- name: truncatewords_collapses_newlines_and_tabs_to_spaces
+  template: "{{ s | truncatewords: 3 }}"
+  environment:
+    s: "one\ntwo\tthree\r\nfour five"
+  expected: "one two three..."
+  complexity: 610
+  hint: |
+    `truncatewords` splits on ASCII whitespace (`\s+`) and rejoins the kept
+    words with a single ASCII space `" "`, collapsing newlines and tabs.
+
+- name: range_property_lookups_first_last_size_including_empty
+  template: "{% assign r = (3..7) %}{{ r.first }}|{{ r.last }}|{{ r.size }}|{% assign e = (7..3) %}{{ e.first }}|{{ e.last }}|{{ e.size }}"
+  expected: "3|7|5|7|3|0"
+  complexity: 620
+  hint: |
+    Ranges support `.first`, `.last`, and `.size` property lookups. Even on an
+    empty descending range `(7..3)`, `.first` returns the start bound (`7`),
+    `.last` returns the end bound (`3`), and `.size` returns `0`.
+
+- name: where_on_range_raises_cannot_select_property
+  template: "{{ (0..2) | where: 'bar' }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - cannot select the property 'bar'
+  complexity: 650
+  hint: |
+    When `where` tries to select a string property from a non-hash/non-drop
+    element (such as integers produced by iterating a range `(0..2)`), it must
+    raise a render error: `cannot select the property 'bar'`.
+
+- name: base64_url_safe_encode_and_unpadded_jwt_decode
+  template: "{{ 'hello?world/1+2' | base64_url_safe_encode }}|{{ 'eyJhbGciOiJIUzI1NiJ9' | base64_url_safe_decode }}"
+  expected: "aGVsbG8_d29ybGQvMSsy|{\"alg\":\"HS256\"}"
+  complexity: 630
+  hint: |
+    `base64_url_safe_encode` uses `-` and `_` (RFC 4648 §5) with NO `=`
+    padding, and `base64_url_safe_decode` must accept unpadded URL-safe Base64
+    strings (such as JWT header/payload segments).
+
+- name: contains_coercion_with_numbers_and_false
+  template: "{% if '123' contains 2 %}Y{% else %}N{% endif %}|{% if 'false' contains false %}Y{% else %}N{% endif %}|{% if arr contains '1' %}Y{% else %}N{% endif %}"
+  environment:
+    arr: [1, 2]
+  expected: "Y|N|N"
+  complexity: 600
+  hint: |
+    String `contains` coerces truthy right-hand values with `to_s` (`'123' contains 2`
+    is true) but returns `false` for falsy right-hand values (`'false' contains false`
+    is false). Array `contains` tests element equality without string coercion
+    (`[1, 2] contains '1'` is false).
+
+- name: filter_extra_arguments_raise_arity_error
+  template: "{{ '2020-06-05' | date: '%d', nil }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - wrong number of arguments
+  complexity: 630
+  hint: |
+    Standard filters enforce argument arity. Passing an extra argument to
+    `date` (e.g. `date: '%d', nil`) must raise a render error (`wrong number of
+    arguments`), not silently ignore the extra argument.
+
+- name: zero_arg_filter_with_argument_raises_arity_error
+  template: "{{ 'a' | upcase: 'x' }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - wrong number of arguments
+  complexity: 620
+  hint: |
+    Zero-argument filters like `upcase` must reject positional arguments with
+    a render error (`wrong number of arguments`).

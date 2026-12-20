@@ -1,0 +1,294 @@
+---
+_metadata:
+  hint: |
+    Strict2 parse-error boundaries: malformed numeric literals, unclosed
+    brackets/delimiters, trailing words in echo, structural tag mismatch
+    diagnostics, empty/incomplete elsif and when clauses, invalid boolean
+    operator sequences, and non-ASCII NBSP inside expressions.
+
+specs:
+- name: strict2_number_with_two_dots_rejected
+  template: "{{ 1.2.3 }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found dot
+  complexity: 600
+  hint: |
+    A numeric literal may contain at most one decimal point. Reject trailing
+    `.3` after `1.2` as a syntax error in strict2 mode.
+
+- name: strict2_number_with_trailing_dot_rejected
+  template: "{{ 123. }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found dot
+  complexity: 619
+  hint: |
+    A float literal requires at least one digit after the decimal point.
+    `123.` is parsed as integer `123` followed by an unexpected dot token.
+
+- name: strict2_unclosed_bracket_lookup_rejected
+  template: "{{ a[0 }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected close_square
+      - end_of_string
+  complexity: 638
+  hint: |
+    Every `[` in a bracket lookup must be matched by a closing `]` before the
+    end of the expression.
+
+- name: strict2_echo_with_trailing_words_rejected
+  template: "{% echo true foo %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found id
+  complexity: 657
+  hint: |
+    `echo` parses a single variable/filter expression just like `{{ ... }}`.
+    Extra trailing tokens after the expression must be rejected in strict2.
+
+- name: strict2_liquid_echo_with_trailing_words_rejected
+  template: "{% liquid\necho true foo\n%}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found id
+  complexity: 676
+  hint: |
+    `echo` inside a `{% liquid %}` tag enforces the same strict2 expression
+    termination rules as standalone `{% echo %}`.
+
+- name: strict2_variable_with_single_close_brace_rejected
+  template: "{{ a }"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not properly terminated
+  complexity: 695
+  hint: |
+    An output tag opened with `{{` must be closed with `}}`; a single `}`
+    does not terminate the variable tag.
+
+- name: strict2_variable_followed_by_tag_start_rejected
+  template: "{{ a {%"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not properly terminated
+  complexity: 714
+  hint: |
+    An unterminated `{{` tag followed by `{%` is a syntax error rather than
+    recovering as literal text.
+
+- name: strict2_mismatched_end_tag_names_open_block
+  template: "{% if a %}X{% endunless %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - "'endunless' is not a valid delimiter for if tags"
+      - use endif
+  complexity: 733
+  hint: |
+    When a block is closed by the wrong `end*` delimiter, report the invalid
+    delimiter and name the open block and its expected closing tag.
+
+- name: strict2_mismatched_end_tag_names_innermost_block
+  template: "{% unless a %}{% case b %}{% when 1 %}X{% endunless %}{% endcase %}{% endunless %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - "'endunless' is not a valid delimiter for case tags"
+      - use endcase
+  complexity: 752
+  hint: |
+    Structural block mismatch errors must identify the innermost open block
+    (`case`, expecting `endcase`), even when an outer `unless` block exists.
+
+- name: strict2_else_in_block_without_else_rejected
+  template: "{% capture c %}X{% else %}Y{% endcapture %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - capture tag does not expect 'else' tag
+  complexity: 771
+  hint: |
+    Tags that do not support `else` (like `capture`) must reject `{% else %}`
+    with a syntax error naming the enclosing block.
+
+- name: strict2_stray_end_at_document_level_rejected
+  template: "{% end %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Unexpected outer 'end' tag
+  complexity: 790
+  hint: |
+    `{% end %}` at top level (outside any open block) is a syntax error.
+
+- name: strict2_stray_else_at_document_level_rejected
+  template: "{% else %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Unexpected outer 'else' tag
+  complexity: 810
+  hint: |
+    `{% else %}` at top level (outside any open block) is a syntax error.
+
+- name: strict2_stray_endunless_at_document_level_rejected
+  template: "A\n{% endunless %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Unknown tag 'endunless'
+  complexity: 829
+  hint: |
+    A closing block delimiter (`endunless`, `endif`, etc.) at document top
+    level with no open block is reported as an unknown tag.
+
+- name: strict2_endif_inside_liquid_tag_cannot_close_outer_if
+  template: "{% if a %}{% liquid\nendif\n%}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - "'endif' is not a valid delimiter for liquid tags"
+  complexity: 848
+  hint: |
+    A `{% liquid %}` tag is a self-contained block boundary: an `endif` line
+    inside `{% liquid %}` cannot close an `{% if %}` opened outside it.
+
+- name: strict2_empty_elsif_rejected
+  template: "{% if false %}A{% elsif %}B{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not a valid expression
+  complexity: 867
+  hint: |
+    An `elsif` clause with empty markup must fail parsing with a syntax error.
+
+- name: strict2_incomplete_elsif_comparison_rejected
+  template: "{% if a %}A{% elsif b > %}B{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not a valid expression
+  complexity: 886
+  hint: |
+    An `elsif` comparison missing its right-hand operand (`b >`) must fail
+    parsing with a syntax error.
+
+- name: strict2_empty_when_rejected
+  template: "{% case x %}{% when %}A{% endcase %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not a valid expression
+  complexity: 905
+  hint: |
+    A `when` clause with no match expressions must fail parsing in strict2.
+
+- name: strict2_lone_leading_and_rejected
+  template: "{% if and true %}A{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found id
+  complexity: 924
+  hint: |
+    `and` is parsed as an identifier when it appears at the start of a
+    condition, so `and true` has an unexpected trailing identifier `true`.
+
+- name: strict2_lone_leading_or_rejected
+  template: "{% if or true %}A{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found id
+  complexity: 943
+  hint: |
+    `or` is parsed as an identifier when it appears at the start of a
+    condition, so `or true` has an unexpected trailing identifier `true`.
+
+- name: strict2_trailing_and_rejected
+  template: "{% if true and %}A{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - not a valid expression
+  complexity: 962
+  hint: |
+    A trailing boolean operator (`and` or `or`) with no following condition
+    must fail parsing in strict2.
+
+- name: strict2_doubled_or_rejected
+  template: "{% if a or or b %}A{% endif %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found id
+  complexity: 981
+  hint: |
+    Two consecutive `or` keywords (`a or or b`) parse the second `or` as an
+    identifier and reject the trailing `b`.
+
+- name: strict2_nbsp_inside_output_expression_rejected
+  template: "[{{ \u00A0'hello' }}]"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Unexpected character
+  complexity: 980
+  hint: |
+    Non-breaking space (U+00A0) is NOT ASCII whitespace in Liquid's expression
+    lexer; strict2 rejects it as an unexpected character.
+
+- name: strict2_case_close_trim_marker_must_be_adjacent_to_delimiter
+  template: |-
+    {% case 1 -
+    %}{% when 1 %}ok{% endcase %}
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found dash
+  complexity: 1000
+  hint: |
+    In strict2 mode, a closing whitespace-trim marker must be the contiguous
+    sequence `-%}`. A dash separated from `%}` by a newline in a `case` tag
+    belongs to the tag markup and must be rejected as a syntax error.

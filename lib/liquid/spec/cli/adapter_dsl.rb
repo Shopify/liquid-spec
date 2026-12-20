@@ -82,6 +82,7 @@ module LiquidSpec
     shopify_resource_limits: "Shopify resource limit enforcement (render score tracking, cumulative limits across partials)",
     range_resource_limits: "Post-5.13 range iteration resource-limit accounting",
     randomness: "Specs using generated random values for increased coverage",
+    adversarial: "Adversarial, extreme nesting/chain, DoS boundary, and pathological stress specs",
   }.freeze
   class Configuration
     attr_accessor :suite, :filter, :verbose, :strict_only
