@@ -195,3 +195,14 @@ specs:
     empty = strict collection emptiness; blank = "nothing meaningful"
     (includes nil/false/whitespace); default = nil/false/empty-collection
     (excludes whitespace). Pick the right tool for your check.
+
+- name: relational_comparison_with_empty_and_blank_literals_is_false
+  template: "{% if 0 > empty %}T{% else %}F{% endif %}{% if 0 < empty %}T{% else %}F{% endif %}{% if empty > 0 %}T{% else %}F{% endif %}{% if blank > 0 %}T{% else %}F{% endif %}{% if 0 <= blank %}T{% else %}F{% endif %}{% if 0 == empty %}T{% else %}F{% endif %}{% if 0 != empty %}T{% else %}F{% endif %}"
+  expected: "FFFFFFT"
+  complexity: 640
+  hint: |
+    `empty` and `blank` are MethodLiteral values whose `==`/`!=` comparisons
+    invoke `empty?`/`blank?`. Relational operators (`>`, `<`, `>=`, `<=`) do
+    not apply to a MethodLiteral: reference Liquid yields nil/false rather than
+    raising a comparison error, in either operand order and for any value.
+    Only `==`/`!=` are meaningful: `0 == empty` is false, `0 != empty` is true.

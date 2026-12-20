@@ -1,0 +1,33 @@
+---
+# Liquid number literals do not support scientific notation. In strict2 the
+# trailing identifier after the integer token must be rejected.
+
+- name: strict2_scientific_literal_in_output_rejected
+  template: "{{ 1e5 }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found id
+  complexity: 600
+  hint: |
+    The number lexer reads `1` and stops before `e`; `e5` is then a separate
+    identifier token. In strict2 the expression parser does not allow trailing
+    tokens after the main expression, so `{{ 1e5 }}` raises
+    `Expected end_of_string but found id`. Scientific notation strings belong
+    in data or filters, not Liquid number literals.
+
+- name: strict2_scientific_literal_in_when_rejected
+  template: "{% case x %}{% when 1e20 %}1{% endcase %}"
+  environment:
+    x: 1
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string
+      - found id
+  complexity: 620
+  hint: |
+    The same rule applies inside a `when` clause: `1e20` parses as the number
+    `1` followed by an unexpected `e20` identifier, so strict2 raises
+    `Expected end_of_string but found id` instead of silently accepting it.

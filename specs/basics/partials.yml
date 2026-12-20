@@ -769,3 +769,30 @@ specs:
   error_mode: [strict2, strict]
   hint: |
     Same as render_mutual_recursion but with inline error rendering.
+- name: render_missing_partial_raises_render_error
+  template: "{% render 'missing' %}"
+  filesystem:
+    foo: "Exists"
+  errors:
+    render_error:
+    - Could not find asset
+  complexity: 610
+  error_mode: [strict2, strict]
+  hint: |
+    `{% render %}` must load the named partial; if it is absent from the
+    filesystem (even when other partials exist), rendering raises
+    `Could not find asset missing`. It must not silently render an empty
+    string in raise mode.
+- name: include_missing_partial_raises_render_error
+  template: "{% include 'missing' %}"
+  filesystem:
+    foo: "Exists"
+  errors:
+    render_error:
+    - Could not find asset
+  complexity: 600
+  error_mode: [strict2, strict]
+  hint: |
+    `{% include %}` likewise raises `Could not find asset missing` when the
+    static partial name does not exist in the filesystem. This is the raise-mode
+    counterpart of the inline `Liquid error: Could not find asset missing`.

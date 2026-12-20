@@ -172,3 +172,22 @@ specs:
     When render_errors is true, successful expressions still render
     correctly and errors are interpolated inline. The upcase filters
     should produce "HELLO" and "WORLD" around the error message.
+
+- name: inline_error_line_number_multiline_tag
+  template: "\n{%\ninclude tpl %}"
+  environment:
+    tpl: 123
+  error_mode: [strict2, strict]
+  render_errors: true
+  features: [inline_errors]
+  errors:
+    output:
+      - Liquid error
+      - line 3
+      - Illegal template name
+  complexity: 620
+  hint: |
+    When a tag spans multiple source lines, the inline error's reported line
+    number is the line where the tag's markup finishes, not the line containing
+    the opening `{%`. With a leading blank line, `{%` is line 2 and the tag ends
+    on line 3, so the error says `line 3`.
