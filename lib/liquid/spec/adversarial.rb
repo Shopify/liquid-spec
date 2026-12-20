@@ -8,6 +8,7 @@ require "yaml"
 require_relative "adapter_runner"
 require_relative "spec_loader"
 require_relative "suite"
+require_relative "adversarial/grammar"
 
 module Liquid
   module Spec
@@ -62,7 +63,32 @@ module Liquid
         end
       end
 
+      PARSE_MODE_FEATURES = %i[strict2_parsing strict_parsing lax_parsing].freeze
+
       module_function
+
+      # Pick the concrete parse mode a generated case should run under, the
+      # same way the runner expands unannotated specs. Comparing a nil-mode
+      # spec makes the reference adapter fall back to :lax while adapters such
+      # as liquid-rattle default to :strict2, which produces false positives.
+      def resolve_error_mode(spec)
+        declared = Array(spec.respond_to?(:error_modes) ? spec.error_modes : []).map(&:to_sym)
+        if declared.empty?
+          features = Array(spec.features).map(&:to_sym)
+          declared = PARSE_MODE_FEATURES.select { |feature| features.include?(feature) }
+            .map { |feature| feature.to_s.sub(/_parsing\z/, "").to_sym }
+        end
+        unless declared.empty?
+          return [:strict2, :strict].find { |mode| declared.include?(mode) } || declared.first
+        end
+
+        supported = if defined?(LiquidSpec) && LiquidSpec.respond_to?(:config) && LiquidSpec.config
+          Array(LiquidSpec.config.error_modes)
+        else
+          []
+        end
+        supported.first || :strict2
+      end
 
       def outcome_to_h(outcome)
         {
@@ -323,6 +349,106 @@ module Liquid
           end
         end
 
+        class NumericBoundaries < Base
+          NUMBER = /(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])/
+          VALUES = {
+            "zero" => "0",
+            "neg_zero_float" => "-0.0",
+            "two53_plus_one" => "9007199254740993",
+            "i64_max" => "9223372036854775807",
+            "i64_min" => "-9223372036854775808",
+            "i64_max_plus_one" => "9223372036854775809",
+            "u64_max_plus_one" => "18446744073709551616",
+            "u128" => "340282366920938463463374607431768211456",
+            "sci_1e5" => "1e5",
+            "sci_1e20" => "1e20",
+          }.freeze
+
+          def initialize
+            super("numeric_boundary", "Replace a numeric literal with integer/float boundary values", "literal", "numeric", "boundary")
+          end
+
+          def variants(template)
+            return [] unless template.match?(NUMBER)
+
+            VALUES.map do |name, value|
+              mutation(template, template.sub(NUMBER, value), name)
+            end.compact
+          end
+        end
+
+        class UnicodeWhitespace < Base
+          QUOTED = /(['"])(.*?)\1/m
+          VALUES = {
+            "nbsp" => "\u00A0",
+            "ideographic_space" => "\u3000",
+            "nul" => "\u0000",
+            "vtab" => "\v",
+            "formfeed" => "\f",
+            "crlf" => "\r\n",
+            "sharp_s" => "Straße",
+            "ligature" => "ﬁ",
+            "greek_sigma" => "Σίσυφος",
+          }.freeze
+
+          def initialize
+            super("unicode_whitespace", "Replace a string literal with Unicode and whitespace boundary characters", "text", "unicode", "whitespace")
+          end
+
+          def variants(template)
+            variants = []
+            if (match = template.match(QUOTED))
+              quote = match[1]
+              VALUES.each do |name, value|
+                variants << mutation(template, template.sub(QUOTED, "#{quote}#{value}#{quote}"), name)
+              end
+            end
+            ["\u00A0", "\u3000", "\u0000", "\v\f", "\r\n"].each_with_index do |value, index|
+              variants << mutation(template, "#{template}#{value}", "suffix_#{index}")
+            end
+            compact(variants)
+          end
+        end
+
+        class DelimiterStrictness < Base
+          def initialize
+            super("delimiter_strictness", "Probe strict2/newline/comma filter-argument and delimiter boundaries", "parser", "strict2", "delimiter")
+          end
+
+          def variants(template)
+            variants = []
+            if template.include?("{{-")
+              variants << mutation(template, template.sub("{{-", "{{-\n"), "output_trim_open_newline")
+            end
+            if template.include?("{%-")
+              variants << mutation(template, template.sub("{%-", "{%-\n"), "tag_trim_open_newline")
+            end
+            if template.include?("-}}")
+              variants << mutation(template, template.sub("-}}", "\n-}}"), "output_trim_close_newline")
+            end
+            if template.include?("-%}")
+              variants << mutation(template, template.sub("-%}", "\n-%}"), "tag_trim_close_newline")
+            end
+            if (match = template.match(/\|\s*([A-Za-z_][\w-]*)\s*:\s*/))
+              name = match[1]
+              variants << mutation(template, template.sub(match[0], "| #{name}, "), "comma_without_colon")
+              variants << mutation(template, template.sub(match[0], "| #{name}: "), "empty_argument")
+            end
+            if (match = template.match(/(\|\s*[A-Za-z_][\w-]*\s*:\s*[^|}]+?)\s*\}\}/))
+              segment = match[1]
+              variants << mutation(template, template.sub(segment, "#{segment}, "), "trailing_comma")
+            end
+            if (match = template.match(/\|\s*([A-Za-z_][\w-]*)\s*:\s*([A-Za-z_][\w-]*)\s*:\s*([^|}]+)/))
+              segment = match[0]
+              variants << mutation(template, template.sub(segment, "#{segment}, #{match[2]}: #{match[3]}"), "duplicate_keyword_arg")
+            end
+            if template.include?("}}")
+              variants << mutation(template, template.sub(/\}\}/, "}"), "single_close_brace")
+            end
+            compact(variants)
+          end
+        end
+
         class StructuralStress < Base
           def initialize(depth:, repetitions:)
             super("structural_stress", "Increase valid template size and nesting", "stress", "depth")
@@ -352,6 +478,9 @@ module Liquid
             Loops.new,
             TagStructure.new,
             OpaqueBodies.new,
+            NumericBoundaries.new,
+            UnicodeWhitespace.new,
+            DelimiterStrictness.new,
           ]
         end
       end
@@ -420,6 +549,33 @@ module Liquid
           generated
         end
 
+        def generate_synthetic(limit:, grammar: Grammar.new(seed: @seed))
+          grammar.generate(limit: limit).map do |entry|
+            spec = LazySpec.new(
+              name: entry[:name],
+              template: entry[:template],
+              expected: nil,
+              errors: {},
+              hint: "Grammar-generated synthetic template",
+              complexity: 600,
+              error_mode: :strict2,
+              render_errors: false,
+              features: [],
+              source_file: "generated by synthetic grammar",
+              raw_environment: entry[:environment],
+              raw_filesystem: entry[:filesystem],
+            )
+            digest = Digest::SHA256.hexdigest(spec.template)[0, 12]
+            Case.new(
+              id: digest,
+              parent: spec,
+              spec: spec,
+              mutations: [],
+              original_template: spec.template,
+            )
+          end
+        end
+
         private
 
         def generate_fuzz(seeds, limit:, rounds:)
@@ -457,6 +613,8 @@ module Liquid
         def build_case(parent, mutations)
           template = mutations.last.template
           digest = Digest::SHA256.hexdigest("#{parent.name}\0#{mutations.map(&:id).join("+")}\0#{template}")[0, 12]
+          error_mode = Adversarial.resolve_error_mode(parent)
+          features = Array(parent.features).map(&:to_sym).reject { |feature| PARSE_MODE_FEATURES.include?(feature) }
           generated_spec = LazySpec.new(
             name: "adversarial_#{sanitize(parent.name)}_#{digest}",
             template: template,
@@ -465,9 +623,9 @@ module Liquid
             hint: "Generated from #{parent.name} with #{mutations.map(&:id).join(", ")}",
             doc: parent.doc,
             complexity: parent.complexity,
-            error_mode: parent.error_modes,
+            error_mode: error_mode,
             render_errors: parent.render_errors,
-            features: parent.features,
+            features: features,
             source_file: "generated from #{parent.location}",
             raw_environment: parent.raw_environment,
             raw_filesystem: parent.raw_filesystem,
@@ -492,10 +650,12 @@ module Liquid
       class Comparator
         def compare(reference, subject)
           return :reference_inconclusive if [:timeout, :crash, :adapter_error, :skipped].include?(reference.status)
+          return :reference_inconclusive if reference.status == :error && reference.error_category == :protocol
           return :subject_timeout if subject.status == :timeout
           return :subject_crash if subject.status == :crash
           return :subject_adapter_error if subject.status == :adapter_error
           return :subject_skipped if subject.status == :skipped
+          return :protocol_inconclusive if subject.status == :error && subject.error_category == :protocol
 
           if reference.status == :ok && subject.status == :ok
             return nil if reference.output == subject.output
@@ -590,12 +750,14 @@ module Liquid
 
         def classify_error(message)
           case message
+          when /ProtocolError|Invalid JSON|incomplete unicode character escape/i then :protocol
           when /timeout|timed out/i then :timeout
           when /closed stdout|subprocess.*(?:exited|signal)|segmentation|abort/i then :crash
+          when /syntax|parse error|parser/i then :syntax
           when /unknown tag/i then :unknown_tag
           when /unknown filter/i then :unknown_filter
-          when /syntax|parse error|parser/i then :syntax
-          when /render|argument|zero.?division|undefined/i then :render
+          when /could not find asset|filesystem/i then :filesystem
+          when /render|wrong number of arguments|argument|zero.?division|divided by 0|undefined|invalid integer|comparison of|cannot select/i then :render
           else :unknown
           end
         end
@@ -676,8 +838,9 @@ module Liquid
           filesystem = portable(parent.raw_filesystem)
           hash["environment"] = environment unless environment.nil? || environment.empty?
           hash["filesystem"] = filesystem unless filesystem.nil? || filesystem.empty?
-          hash["features"] = parent.features.map(&:to_s) if parent.features.any?
-          hash["error_mode"] = parent.error_mode.to_s if parent.error_mode
+          features = generated.features.reject { |feature| PARSE_MODE_FEATURES.include?(feature.to_sym) }
+          hash["features"] = features.map(&:to_s) if features.any?
+          hash["error_mode"] = generated.error_mode.to_s if generated.error_mode
 
           if finding.reference.status == :ok
             hash["expected"] = finding.reference.output
@@ -712,7 +875,7 @@ module Liquid
           around: nil, name: nil, features: [], seed: 1, limit: 100,
           rounds: nil, command: nil, timeout: 2, save_dir: nil,
           minimize: false, minimize_budget: 40, depth: 32, repetitions: 32,
-          subject_runner: nil, reference_runner: nil
+          grammar: 0, subject_runner: nil, reference_runner: nil
         )
           @adapter = adapter
           @mode = mode.to_sym
@@ -731,6 +894,7 @@ module Liquid
           @minimize_budget = minimize_budget.to_i
           @depth = depth.to_i
           @repetitions = repetitions.to_i
+          @grammar = grammar.to_i
           @subject_runner = subject_runner
           @reference_runner = reference_runner
         end
@@ -750,12 +914,14 @@ module Liquid
           else
             Mutators.default
           end
-          cases = Generator.new(mutators: mutators, seed: @seed).generate(
+          generator = Generator.new(mutators: mutators, seed: @seed)
+          cases = generator.generate(
             seeds,
             mode: @mode,
             limit: @limit,
             rounds: @rounds,
           )
+          cases.concat(generator.generate_synthetic(limit: @grammar)) if @grammar.positive?
 
           raise ArgumentError, "No mutations could be generated from the selected specs" if cases.empty?
 
@@ -776,7 +942,7 @@ module Liquid
             reference_outcome, subject_outcome = oracle.run_pair(generated_case.spec)
             classification = comparator.compare(reference_outcome, subject_outcome)
 
-            if classification == :reference_inconclusive || classification == :subject_skipped
+            if classification == :reference_inconclusive || classification == :subject_skipped || classification == :protocol_inconclusive
               skipped += 1
               next
             end

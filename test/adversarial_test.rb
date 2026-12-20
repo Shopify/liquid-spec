@@ -53,6 +53,9 @@ class AdversarialTest < Minitest::Test
       Adversarial::Mutators::Loops.new => "{% for x in xs %}{{ x }}{% endfor %}",
       Adversarial::Mutators::TagStructure.new => "{% if x %}yes{% endif %}",
       Adversarial::Mutators::OpaqueBodies.new => "{% raw %}hello{% endraw %}",
+      Adversarial::Mutators::NumericBoundaries.new => "{{ 42 | plus: 2 }}",
+      Adversarial::Mutators::UnicodeWhitespace.new => "{{ 'hello' | upcase }}",
+      Adversarial::Mutators::DelimiterStrictness.new => "{{ x | upcase: 1 }}",
     }
 
     samples.each do |mutator, template|
@@ -171,7 +174,7 @@ class AdversarialTest < Minitest::Test
       %w[
         --around=for_loops --seed=42 --limit=9 --rounds=30
         --features=drops,strict2_parsing --timeout=4.5 --minimize
-        --minimize-budget=12 --depth=20 --repetitions=25 --no-save --json
+        --minimize-budget=12 --depth=20 --repetitions=25 --grammar=7 --no-save --json
       ],
       :fuzz
     )
@@ -186,8 +189,52 @@ class AdversarialTest < Minitest::Test
     assert_equal 12, options[:minimize_budget]
     assert_equal 20, options[:depth]
     assert_equal 25, options[:repetitions]
+    assert_equal 7, options[:grammar]
     assert_nil options[:save_dir]
     assert options[:json]
+  end
+
+  def test_grammar_generator_is_deterministic_and_builds_nested_templates
+    first = Adversarial::Grammar.new(seed: 9).generate(limit: 6)
+    second = Adversarial::Grammar.new(seed: 9).generate(limit: 6)
+
+    assert_equal first.map { |entry| entry[:template] }, second.map { |entry| entry[:template] }
+    assert first.all? { |entry| entry[:template].include?("grammar") }
+    assert first.all? { |entry| entry[:environment].is_a?(Hash) && entry[:filesystem].is_a?(Hash) }
+  end
+
+  def test_generator_generates_synthetic_grammar_cases
+    cases = Adversarial::Generator.new(seed: 3).generate_synthetic(limit: 2)
+
+    assert_equal 2, cases.length
+    assert cases.all? { |entry| entry.spec.error_mode == :strict2 }
+    assert cases.all? { |entry| entry.mutations.empty? }
+    assert cases.all? { |entry| entry.spec.raw_filesystem.is_a?(Hash) && !entry.spec.raw_filesystem.empty? }
+  end
+
+  def test_resolve_error_mode_uses_declared_or_feature_mode_and_defaults_to_strict2
+    unannotated = seed_spec("unannotated", "{{ 1 }}")
+    assert_equal :strict2, Adversarial.resolve_error_mode(unannotated)
+
+    lax = Liquid::Spec::LazySpec.new(name: "lax", template: "{{ 1 }}", expected: "1", error_mode: :lax)
+    assert_equal :lax, Adversarial.resolve_error_mode(lax)
+
+    strict_feature = Liquid::Spec::LazySpec.new(
+      name: "strict_feature",
+      template: "{{ 1 }}",
+      expected: "1",
+      features: [:strict_parsing]
+    )
+    assert_equal :strict, Adversarial.resolve_error_mode(strict_feature)
+  end
+
+  def test_comparator_treats_protocol_errors_as_inconclusive
+    comparator = Adversarial::Comparator.new
+    ok = Adversarial::Outcome.new(status: :ok, output: "x")
+    protocol = Adversarial::Outcome.new(status: :error, error_category: :protocol)
+
+    assert_equal :protocol_inconclusive, comparator.compare(ok, protocol)
+    assert_equal :reference_inconclusive, comparator.compare(protocol, ok)
   end
 
   private
