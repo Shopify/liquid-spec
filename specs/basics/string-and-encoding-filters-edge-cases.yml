@@ -1,0 +1,271 @@
+---
+_metadata:
+  hint: |
+    Deep edge-case coverage for Liquid string and encoding filters: split, join,
+    replace/replace_first/replace_last, remove/remove_first/remove_last, slice,
+    truncate, truncatewords, strip_html, newline_to_br, escape vs escape_once,
+    url_encode/url_decode, and base64 standard & URL-safe encode/decode.
+
+specs:
+- name: split_trims_trailing_empty_fields_and_preserves_leading
+  template: "{{ 'a,,' | split: ',' | size }}|{{ ',a,' | split: ',' | join: '-' }}|{{ 'a  b' | split: ' ' | size }}"
+  expected: "1|-a|2"
+  complexity: 420
+  hint: |
+    `split` uses Ruby's two-argument `String#split(pattern)` semantics (default
+    limit 0): trailing empty fields are stripped (`'a,,'` -> `['a']`), leading
+    empty fields are kept (`',a,'` -> `['', 'a']`), and splitting on `' '`
+    collapses runs of ASCII whitespace (`'a  b'` -> `['a', 'b']`).
+
+- name: split_nil_and_empty_separators
+  template: "{{ 'abc' | split: nil | join: '-' }}|{{ 'aé🚀' | split: '' | join: '-' }}|{{ '' | split: '' | size }}"
+  expected: "a-b-c|a-é-🚀|0"
+  complexity: 430
+  hint: |
+    A `nil` separator coerces to `""` and splits into Unicode codepoints just
+    like `split: ''`. Splitting an empty string yields an empty array of size 0.
+
+- name: split_on_non_string_and_nil_input
+  template: "{{ 1234 | split: '2' | join: '-' }}|{{ nil | split: ',' | size }}"
+  expected: "1-34|0"
+  complexity: 435
+  hint: |
+    `split` coerces non-string inputs with `to_s` before splitting (`1234` ->
+    `"1234"` -> `["1", "34"]`). `nil` coerces to `""`, producing an empty array.
+
+- name: join_default_glue_nested_arrays_and_nil_elements
+  template: "[{{ arr | join }}]|[{{ arr | join: ',' }}]"
+  environment:
+    arr: [1, null, 2, [3, 4]]
+  expected: "[1  2 3 4]|[1,,2,3,4]"
+  complexity: 440
+  hint: |
+    `join` defaults its separator to a single space `' '`, flattens nested
+    arrays recursively, and renders `nil` elements as empty strings (producing
+    two consecutive spaces or commas around a `nil`).
+
+- name: join_renders_hash_elements_including_nil_values
+  template: "{{ items | join: ',' }}"
+  environment:
+    items:
+      - a: 1
+        b: null
+  expected: "{\"a\"=>1, \"b\"=>nil}"
+  features: [ruby_types]
+  complexity: 520
+  hint: |
+    When `join` stringifies hash elements inside an array, each hash uses
+    Liquid's hash inspection format (`{"k"=>v}`), and `nil` hash values must
+    render literally as `nil`, not as empty text.
+
+- name: replace_empty_target_and_overlapping_matches
+  template: "{{ 'ab' | replace: '', '-' }}|{{ 'aaa' | replace: 'aa', 'b' }}|{{ 'abc' | replace: 'b', nil }}"
+  expected: "-a-b-|ba|ac"
+  complexity: 460
+  hint: |
+    `replace` with an empty search string inserts the replacement before each
+    character and at the end (`'ab'` -> `'-a-b-'`). Replacement scans left to
+    right non-overlapping (`'aaa'` -> `'ba'`), and a `nil` replacement coerces
+    to `""` (removing matches).
+
+- name: replace_first_vs_replace_last_overlapping_and_utf8
+  template: "{{ 'aaa' | replace_first: 'aa', 'b' }}|{{ 'aaa' | replace_last: 'aa', 'b' }}|{{ 'aéaé' | replace_first: 'é', 'E' }}|{{ 'aéaé' | replace_last: 'é', 'E' }}"
+  expected: "ba|ab|aEaé|aéaE"
+  complexity: 470
+  hint: |
+    `replace_first` substitutes the leftmost match (`'aaa'` -> `'ba'`) while
+    `replace_last` substitutes the rightmost match (`'aaa'` -> `'ab'`). Both
+    operate cleanly on multi-byte UTF-8 substrings.
+
+- name: replace_last_missing_empty_and_nil_replacement
+  template: "{{ 'hello' | replace_last: 'z', 'X' }}|{{ 'hello' | replace_last: 'l', nil }}|{{ 'ab' | replace_last: '', '-' }}"
+  expected: "hello|helo|ab-"
+  complexity: 480
+  hint: |
+    When the target does not occur, `replace_last` returns the string unchanged.
+    A `nil` replacement deletes the last match, and an empty target matches the
+    trailing boundary (`'ab'` -> `'ab-'`).
+
+- name: remove_vs_remove_first_vs_remove_last
+  template: "{{ 'ababa' | remove: 'a' }}|{{ 'ababa' | remove_first: 'a' }}|{{ 'ababa' | remove_last: 'a' }}|{{ 'aéaé' | remove_last: 'é' }}"
+  expected: "bb|baba|abab|aéa"
+  complexity: 450
+  hint: |
+    `remove` deletes every occurrence, `remove_first` deletes only the first,
+    and `remove_last` deletes only the last occurrence, preserving UTF-8
+    codepoint boundaries.
+
+- name: remove_variants_missing_empty_and_numeric_input
+  template: "{{ 12121 | remove: '1' }}|{{ 12121 | remove_first: '1' }}|{{ 12121 | remove_last: '1' }}|{{ 'abc' | remove_last: 'z' }}|{{ 'abc' | remove: '' }}"
+  expected: "22|2121|1212|abc|abc"
+  complexity: 455
+  hint: |
+    All three `remove*` filters coerce non-string inputs via `to_s`, leave
+    non-matching strings untouched, and treat an empty search string as a no-op.
+
+- name: slice_negative_and_zero_length_boundaries
+  template: "[{{ 'hello' | slice: -10, 2 }}]|[{{ 'hello' | slice: 1, 0 }}]|[{{ 'hello' | slice: 1, -1 }}]|[{{ 'hello' | slice: 5, 2 }}]"
+  expected: "[]|[]|[]|[]"
+  complexity: 460
+  hint: |
+    A negative offset before index 0, a zero length, a negative length, or an
+    offset at/past the end of a string all return empty (nil/empty string)
+    without raising an error.
+
+- name: slice_array_negative_offset_and_out_of_bounds
+  template: "[{{ arr | slice: -2, 2 | join: ',' }}]|[{{ arr | slice: -10, 2 | size }}]|[{{ arr | slice: 1, 0 | size }}]|[{{ arr | slice: 1, -1 | size }}]"
+  environment:
+    arr: [10, 20, 30]
+  expected: "[20,30]|[0]|[0]|[0]"
+  complexity: 465
+  hint: |
+    On arrays, `slice` counts negative offsets from the end (`-2, 2` yields the
+    last two elements). Out-of-bounds negative offsets or negative lengths
+    yield nil (size 0), and length 0 yields an empty array (size 0).
+
+- name: truncate_ellipsis_longer_than_limit_and_exact_fit
+  template: "[{{ 'hello' | truncate: 5 }}]|[{{ 'hello' | truncate: 4 }}]|[{{ 'hello' | truncate: 2, '...' }}]|[{{ 'hello' | truncate: 0, '...' }}]|[{{ 'hello' | truncate: -2, '!' }}]"
+  expected: "[hello]|[h...]|[...]|[...]|[!]"
+  complexity: 475
+  hint: |
+    `truncate` leaves strings whose length is `<= limit` untouched. When
+    truncating, the prefix length is `max(0, limit - ellipsis.length)`, so a
+    limit shorter than or equal to the ellipsis length (including 0 or negative)
+    emits just the ellipsis.
+
+- name: truncatewords_whitespace_collapsing_and_non_positive_limit
+  template: "[{{ s | truncatewords: 2 }}]|[{{ 'one two' | truncatewords: 0 }}]|[{{ 'one two' | truncatewords: -3, '!' }}]|[{{ 'one two' | truncatewords: 5 }}]"
+  environment:
+    s: "  one   two\n\tthree  four  "
+  expected: "[one two...]|[one...]|[one!]|[one two]"
+  complexity: 485
+  hint: |
+    `truncatewords` splits on ASCII whitespace runs and rejoins kept words with
+    single spaces. Limits `<= 0` are clamped to 1 word (`max(1, words)`), and
+    inputs with fewer or equal words than the limit return the original string
+    unchanged.
+
+- name: strip_html_removes_script_style_comments_and_multiline_tags
+  template: "{{ s | strip_html }}"
+  environment:
+    s: "<style>\nbody { color: red; }\n</style><!-- hidden\ncomment --><script type=\"text/javascript\">alert('x')</script><div\nclass=\"a\">Hi <b>there</b></div>"
+  expected: "Hi there"
+  complexity: 500
+  hint: |
+    `strip_html` removes `<script>...</script>` and `<style>...</style>` blocks
+    including their inner text, strips `<!-- ... -->` HTML comments, and strips
+    single- and multi-line HTML tags while keeping plain text content.
+
+- name: strip_html_unclosed_tag_and_non_string
+  template: "[{{ 'before <div unclosed' | strip_html }}]|[{{ 123 | strip_html }}]|[{{ nil | strip_html }}]"
+  expected: "[before <div unclosed]|[123]|[]"
+  complexity: 505
+  hint: |
+    An unclosed `<tag` without a closing `>` is not matched as a complete HTML
+    tag and remains intact. Non-string inputs coerce via `to_s`.
+
+- name: newline_to_br_handles_lf_crlf_and_preserves_bare_cr
+  template: "{{ s | newline_to_br }}"
+  environment:
+    s: "a\nb\r\nc\rd"
+  expected: "a<br />\nb<br />\nc\rd"
+  complexity: 480
+  hint: |
+    `newline_to_br` replaces `\r\n` and `\n` with `<br />\n`, leaving bare `\r`
+    untouched.
+
+- name: escape_double_escapes_while_escape_once_preserves_entities
+  template: "{{ s | escape }}|{{ s | escape_once }}"
+  environment:
+    s: "<p>A &amp; B &lt; &#39;x&#39; & \"q\"</p>"
+  expected: "&lt;p&gt;A &amp;amp; B &amp;lt; &amp;#39;x&amp;#39; &amp; &quot;q&quot;&lt;/p&gt;|&lt;p&gt;A &amp; B &lt; &#39;x&#39; &amp; &quot;q&quot;&lt;/p&gt;"
+  complexity: 510
+  hint: |
+    `escape` unconditionally escapes `&`, `<`, `>`, `"`, `'` — so existing
+    entities like `&amp;`, `&lt;`, and `&#39;` are double-escaped. `escape_once`
+    preserves already-valid named and numeric HTML entities while escaping bare
+    special characters.
+
+- name: escape_and_escape_once_on_nil_and_numbers
+  template: "[{{ nil | escape }}]|[{{ nil | escape_once }}]|[{{ 42 | escape }}]|[{{ true | escape_once }}]"
+  expected: "[]|[]|[42]|[true]"
+  complexity: 450
+  hint: |
+    `escape` and `escape_once` return nil/empty on `nil` input and coerce
+    primitives via `to_s`.
+
+- name: url_encode_and_url_decode_utf8_plus_and_reserved_chars
+  template: "{{ 'a b+c&d=é' | url_encode }}|{{ 'a+b%20c%C3%A9' | url_decode }}"
+  expected: "a+b%2Bc%26d%3D%C3%A9|a b cé"
+  complexity: 490
+  hint: |
+    `url_encode` uses `CGI.escape` (spaces become `+`, reserved ASCII and
+    multi-byte UTF-8 bytes are uppercase `%XX` hex-encoded). `url_decode`
+    decodes both `+` and `%20` to space as well as UTF-8 percent sequences.
+
+- name: url_decode_preserves_malformed_percent_sequences
+  template: "{{ '%ZZ' | url_decode }}|{{ '100%' | url_decode }}|{{ nil | url_decode }}"
+  expected: "%ZZ|100%|"
+  complexity: 500
+  hint: |
+    `url_decode` (backed by `CGI.unescape`) only decodes valid `%HH` hex pairs;
+    malformed sequences like `%ZZ` or trailing `%` are preserved verbatim.
+
+- name: base64_encode_and_decode_ascii_and_utf8
+  template: "{{ 'Hello+World/é' | base64_encode }}|{{ 'SGVsbG8rV29ybGQvw6k=' | base64_decode }}|{{ '' | base64_encode }}|{{ '' | base64_decode }}"
+  expected: "SGVsbG8rV29ybGQvw6k=|Hello+World/é||"
+  complexity: 480
+  hint: |
+    `base64_encode` produces strict (no embedded newlines) standard Base64 with
+    `+`, `/`, and `=` padding over UTF-8 bytes; `base64_decode` reverses it.
+
+- name: base64_encode_coerces_non_strings
+  template: "[{{ 123 | base64_encode }}]|[{{ nil | base64_encode }}]|[{{ true | base64_encode }}]"
+  expected: "[MTIz]|[]|[dHJ1ZQ==]"
+  complexity: 485
+  hint: |
+    `base64_encode` converts non-string inputs with `to_s` before encoding
+    (`nil` -> `""` -> `""`, `123` -> `"123"` -> `"MTIz"`).
+
+- name: base64_url_safe_encode_and_decode_alphabet_and_unpadded
+  template: "{{ '?>?' | base64_encode }}|{{ '?>?' | base64_url_safe_encode }}|{{ 'Pz4_' | base64_url_safe_decode }}|{{ 'SGVsbG8' | base64_url_safe_decode }}"
+  expected: "Pz4/|Pz4_|?>?|Hello"
+  complexity: 510
+  hint: |
+    `base64_url_safe_encode` uses `-` and `_` instead of `+` and `/` (`'?>?'`
+    encodes to `Pz4_` rather than `Pz4/`). `base64_url_safe_decode` accepts
+    both padded and unpadded URL-safe Base64 (`'SGVsbG8'` -> `'Hello'`).
+
+- name: base64_decode_rejects_unpadded_input
+  template: "{{ 'SGVsbG8' | base64_decode }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid base64
+  complexity: 530
+  hint: |
+    Standard `base64_decode` uses strict Base64 decoding and raises an
+    `ArgumentError` (`invalid base64 provided to base64_decode`) when required
+    `=` padding is missing.
+
+- name: base64_decode_rejects_invalid_characters
+  template: "{{ '!!!' | base64_decode }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid base64
+  complexity: 530
+  hint: |
+    Non-Base64 characters in `base64_decode` raise a render error
+    (`invalid base64 provided to base64_decode`).
+
+- name: base64_url_safe_decode_rejects_invalid_characters
+  template: "{{ '!!!' | base64_url_safe_decode }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid base64
+  complexity: 530
+  hint: |
+    Invalid characters in `base64_url_safe_decode` raise a render error
+    (`invalid base64 provided to base64_url_safe_decode`).

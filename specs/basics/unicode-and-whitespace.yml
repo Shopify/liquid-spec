@@ -203,3 +203,13 @@ specs:
   hint: |
     `truncate` counts Unicode characters for both the target length and the
     omission suffix (`…` is 1 character, leaving 7 characters of the input).
+
+- name: whitespace_trim_markers_strip_ascii_controls_including_nul
+  template: "{{ 1 -}}\0|{{ 1 -}}\v|{{ 1 -}}\f|{{ 1 -}}\r|A\0{{- 2 }}|A\v{{- 2 }}"
+  expected: "1|1|1|1|A2|A2"
+  complexity: 630
+  hint: |
+    Whitespace-control markers (`{{-`, `-}}`, `{%-`, `-%}`) trim adjacent text
+    with Ruby's `lstrip!`/`rstrip!`, whose ASCII whitespace set includes NUL
+    (0x00), vertical tab (0x0b), form feed (0x0c), CR, LF, tab, and space.
+    So `{{ 1 -}}\0` drops the NUL and `A\0{{- 2 }}` drops it before the tag.

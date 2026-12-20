@@ -42,6 +42,7 @@ module Liquid
             --minimize-budget=N    Maximum minimizer attempts per discrepancy (default: 40)
             --depth=N              Stress nesting depth (default: 32)
             --repetitions=N        Stress template repetitions (default: 32)
+            --grammar=N            Add N grammar-generated synthetic cases (default: 0)
             --json                 Print one machine-readable summary object
             -h, --help             Show this help
 
@@ -54,6 +55,7 @@ module Liquid
             liquid-spec tools mutate adapter.rb --around=for_loops --limit=100
             liquid-spec tools fuzz adapter.rb --seed=1234 --rounds=500 --minimize
             liquid-spec tools stress adapter.rb --depth=64 --repetitions=100
+            liquid-spec tools fuzz adapter.rb --seed=1234 --grammar=25 --minimize
 
           Saved files contain reference expectations and can be run later with:
             liquid-spec run adapter.rb --add-specs='tmp/regressions/*.yml'
@@ -99,6 +101,7 @@ module Liquid
               minimize_budget: 40,
               depth: 32,
               repetitions: 32,
+              grammar: 0,
               features: [],
               save_dir: default_save_dir(mode),
               json: false,
@@ -171,6 +174,10 @@ module Liquid
                 options[:repetitions] = integer(arg, args.shift, minimum: 1)
               when /\A--repetitions=(\d+)\z/
                 options[:repetitions] = positive_integer("--repetitions", ::Regexp.last_match(1))
+              when "--grammar"
+                options[:grammar] = integer(arg, args.shift, minimum: 0)
+              when /\A--grammar=(\d+)\z/
+                options[:grammar] = ::Regexp.last_match(1).to_i
               when "--json"
                 options[:json] = true
               else

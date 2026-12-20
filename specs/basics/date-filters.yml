@@ -705,3 +705,14 @@ specs:
   hint: |
     Unix timestamp should be a 10-digit number (valid until year 2286).
     Pattern matching is useful here since the exact value depends on current time.
+
+- name: date_parse_handles_year_above_i64_max
+  template: "{{ '9223372036854775809-06-15' | date: '%t' }}|{{ '999999999999999999-06-15' | date: '%Y' }}|{{ '2024-06-15' | date: '%t' }}"
+  expected: "\t|999999999999999999|\t"
+  complexity: 720
+  hint: |
+    `date` parses string input with Ruby's `Time.parse`. Years beyond signed
+    64-bit range (`9223372036854775809` > 2^63-1) still parse as a Time rather
+    than overflowing the parser and falling back to the original string.
+    `%t` expands to a tab character; `%Y` emits the year digits unchanged,
+    including `999999999999999999` which is within i64 range.
