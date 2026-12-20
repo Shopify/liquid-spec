@@ -515,3 +515,45 @@ specs:
     Inside a partial loaded via `{% render %}`, the `{% include %}` tag is
     disabled and must raise a render error (`include usage is not allowed in
     this context`).
+
+- name: forloop_bracket_lookup_all_properties
+  template: "{% for x in (1..3) %}[{{ forloop['length'] }},{{ forloop['index'] }},{{ forloop['index0'] }},{{ forloop['rindex'] }},{{ forloop['rindex0'] }},{{ forloop['first'] }},{{ forloop['last'] }}]{% endfor %}"
+  expected: "[3,1,0,3,2,true,false][3,2,1,2,1,false,false][3,3,2,1,0,false,true]"
+  complexity: 540
+  hint: |
+    `forloop` is a drop supporting both dot (`forloop.length`) and bracket
+    (`forloop['length']`) lookup for all standard properties: `length`, `index`,
+    `index0`, `rindex`, `rindex0`, `first`, and `last`.
+
+- name: render_for_missing_partial_raises_even_on_empty_collection
+  template: "{% render 'missing' for items %}"
+  environment:
+    items: []
+  filesystem: {}
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - Could not find
+  complexity: 620
+  hint: |
+    `{% render 'name' for items %}` resolves and loads the partial template
+    from the filesystem BEFORE iterating `items`, so a missing partial raises
+    `Could not find asset` even when `items` is empty.
+
+- name: for_limit_exceeding_i32_max_renders_all_items
+  template: "{% for i in (1..3) limit: 2147483648 %}{{ i }}{% endfor %}"
+  expected: "123"
+  complexity: 630
+  hint: |
+    `for` loop `limit:` values larger than `i32::MAX` (`2147483648`) must be
+    parsed as 64-bit/arbitrary integers without overflowing to negative or
+    raising an error; when `limit` exceeds the collection size, all items
+    render.
+
+- name: for_repeated_offset_attribute_uses_last_value
+  template: "{% for i in (1..5) offset: 1 offset: 2 %}{{ i }}{% endfor %}"
+  expected: "345"
+  complexity: 610
+  hint: |
+    When a `for` tag repeats a named attribute (`offset: 1 offset: 2`), later
+    occurrences overwrite earlier ones so `offset: 2` takes effect.

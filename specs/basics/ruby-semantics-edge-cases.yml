@@ -213,3 +213,26 @@ specs:
     is true) but returns `false` for falsy right-hand values (`'false' contains false`
     is false). Array `contains` tests element equality without string coercion
     (`[1, 2] contains '1'` is false).
+
+- name: filter_extra_arguments_raise_arity_error
+  template: "{{ '2020-06-05' | date: '%d', nil }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - wrong number of arguments
+  complexity: 630
+  hint: |
+    Standard filters enforce argument arity. Passing an extra argument to
+    `date` (e.g. `date: '%d', nil`) must raise a render error (`wrong number of
+    arguments`), not silently ignore the extra argument.
+
+- name: zero_arg_filter_with_argument_raises_arity_error
+  template: "{{ 'a' | upcase: 'x' }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - wrong number of arguments
+  complexity: 620
+  hint: |
+    Zero-argument filters like `upcase` must reject positional arguments with
+    a render error (`wrong number of arguments`).

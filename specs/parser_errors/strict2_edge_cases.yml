@@ -272,7 +272,23 @@ specs:
     parse_error:
       - SyntaxError
       - Unexpected character
-  complexity: 1000
+  complexity: 980
   hint: |
     Non-breaking space (U+00A0) is NOT ASCII whitespace in Liquid's expression
     lexer; strict2 rejects it as an unexpected character.
+
+- name: strict2_case_close_trim_marker_must_be_adjacent_to_delimiter
+  template: |-
+    {% case 1 -
+    %}{% when 1 %}ok{% endcase %}
+  error_mode: strict2
+  errors:
+    parse_error:
+      - SyntaxError
+      - Expected end_of_string
+      - found dash
+  complexity: 1000
+  hint: |
+    In strict2 mode, a closing whitespace-trim marker must be the contiguous
+    sequence `-%}`. A dash separated from `%}` by a newline in a `case` tag
+    belongs to the tag markup and must be rejected as a syntax error.
