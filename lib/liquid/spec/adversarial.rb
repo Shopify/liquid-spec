@@ -753,7 +753,7 @@ module Liquid
           when /ProtocolError|Invalid JSON|incomplete unicode character escape/i then :protocol
           when /timeout|timed out/i then :timeout
           when /closed stdout|subprocess.*(?:exited|signal)|segmentation|abort/i then :crash
-          when /syntax|parse error|parser/i then :syntax
+          when /syntax|parse error|parser|stack.?level|nesting too deep/i then :syntax
           when /unknown tag/i then :unknown_tag
           when /unknown filter/i then :unknown_filter
           when /could not find asset|filesystem/i then :filesystem

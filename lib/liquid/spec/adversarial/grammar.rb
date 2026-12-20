@@ -13,21 +13,31 @@ module Liquid
       # constructs that tend to expose implementation gaps: nested control flow
       # with break/continue, shadowed assign/increment/decrement, forloop and
       # tablerowloop dot and bracket lookups, mixed-type case/when arms,
-      # multi-line {% liquid %} blocks, and render/include partial calls.
+      # multi-line {% liquid %} blocks, cycle/raw/doc/ifchanged, standard
+      # collection/string/encoding/math filters, and render/include partials.
       #
       # Output is deterministic for a given seed and can be compared against
       # the reference implementation just like any other generated case.
       class Grammar
         ENVIRONMENT = {
           "arr" => [1, 2, 3],
-          "nums" => [0, -1, 2],
+          "nums" => [0, -1, 2, 2.5],
+          "mixed" => [nil, "b", "A", "a", nil, "B"],
+          "items" => [
+            { "name" => "beta", "price" => 10, "active" => true },
+            { "name" => "Alpha", "price" => 2, "active" => false },
+            { "name" => "gamma", "price" => nil, "active" => true },
+          ],
           "str" => "Hello World",
+          "html" => "<p>A &amp; B &lt; 3</p>\nline2",
+          "b64" => "SGVsbG8=",
           "uni" => "Straße ﬁle Σίσυφος",
           "empty_arr" => [],
           "obj" => { "a" => 1, "b" => "two" },
           "flag" => true,
           "num" => 5,
           "big" => 9_007_199_254_740_993,
+          "dt" => "2024-06-15 13:45:30 UTC",
         }.freeze
 
         FILESYSTEM = {
@@ -40,6 +50,7 @@ module Liquid
           "1",
           "-2",
           "0.1",
+          "-0.5",
           "9223372036854775807",
           "9007199254740993",
           "'Straße'",
@@ -48,11 +59,16 @@ module Liquid
           "arr[0]",
           "arr[1]",
           "nums",
+          "mixed",
+          "items",
           "str",
+          "html",
+          "b64",
           "uni",
           "obj.a",
           "num",
           "big",
+          "dt",
           "flag",
           "empty_arr",
           "missing_var",
@@ -63,33 +79,68 @@ module Liquid
           "minus: 2",
           "times: 3",
           "divided_by: 2",
+          "divided_by: 2.0",
           "modulo: 3",
+          "abs",
+          "ceil",
+          "floor",
           "round: 2",
           "round: -1",
+          "at_least: 0",
+          "at_most: 9999999999",
           "upcase",
           "downcase",
           "capitalize",
           "strip",
+          "lstrip",
+          "rstrip",
           "strip_newlines",
+          "strip_html",
+          "newline_to_br",
+          "escape",
+          "escape_once",
+          "url_encode",
+          "url_decode",
+          "base64_encode",
+          "base64_url_safe_encode",
+          "append: 'x'",
+          "prepend: 'y'",
+          "replace: 'a', 'b'",
+          "replace_first: 'l', 'L'",
+          "replace_last: 'l', 'L'",
+          "remove: 'a'",
+          "remove_first: 'l'",
+          "remove_last: 'l'",
+          "slice: 0, 2",
+          "slice: -2, 2",
+          "truncate: 5",
+          "truncatewords: 1",
+          "split: ' '",
+          "join: ','",
           "size",
           "first",
           "last",
           "reverse",
-          "sort",
+          "compact",
           "uniq",
-          "join: ','",
-          "split: ' '",
-          "slice: 0, 2",
-          "truncate: 5",
-          "at_least: 0",
-          "at_most: 9999999999",
           "default: 'd'",
-          "escape",
-          "url_encode",
-          "append: 'x'",
-          "prepend: 'y'",
-          "replace: 'a', 'b'",
-          "remove: 'a'",
+          "default: 'd', allow_false: true",
+          "date: '%Y-%m-%d'",
+        ].freeze
+
+        ARRAY_FILTERS = [
+          "items | where: 'active', true | map: 'name' | join: ','",
+          "items | reject: 'active', true | map: 'name' | join: ','",
+          "items | find: 'active', true | size",
+          "items | find_index: 'name', 'Alpha'",
+          "items | has: 'active', false",
+          "items | map: 'price' | compact | sum",
+          "items | sum: 'price'",
+          "mixed | compact | sort_natural | join: '|'",
+          "mixed | compact | sort | join: '|'",
+          "arr | concat: nums | uniq | join: ','",
+          "b64 | base64_decode",
+          "b64 | base64_url_safe_decode",
         ].freeze
 
         COMPARISONS = ["==", "!=", ">", "<", ">=", "<=", "contains"].freeze
@@ -137,8 +188,10 @@ module Liquid
         end
 
         def output_expr
+          return "{{ #{pick(ARRAY_FILTERS)} }}" if maybe(0.22)
+
           expr = pick(EXPRESSIONS)
-          return "{{ #{expr} }}" unless maybe(0.45)
+          return "{{ #{expr} }}" unless maybe(0.55)
 
           "{{ #{expr} | #{pick(FILTERS)} }}"
         end
@@ -156,7 +209,7 @@ module Liquid
         def block(depth:)
           return output_expr if depth <= 0
 
-          case @random.rand(14)
+          case @random.rand(17)
           when 0 then assign_block
           when 1 then increment_block
           when 2 then capture_block(depth)
@@ -170,6 +223,9 @@ module Liquid
           when 10 then render_block
           when 11 then include_block
           when 12 then comment_block
+          when 13 then cycle_block
+          when 14 then raw_block
+          when 15 then doc_block
           else output_expr
           end
         end
@@ -180,13 +236,21 @@ module Liquid
 
         def assign_block
           var = ["x", "y", "cap"][@random.rand(3)]
-          "{% assign #{var} = #{pick(EXPRESSIONS)} %}{{ #{var} }}"
+          if maybe(0.35)
+            "{% assign #{var} = #{pick(EXPRESSIONS)} | #{pick(FILTERS)} %}{{ #{var} }}"
+          else
+            "{% assign #{var} = #{pick(EXPRESSIONS)} %}{{ #{var} }}"
+          end
         end
 
         def increment_block
           name = ["counter", "c"][@random.rand(2)]
           tag = @random.rand(2).zero? ? "increment" : "decrement"
-          "{% #{tag} #{name} %}{% #{tag} #{name} %}"
+          if maybe(0.3)
+            "{% assign #{name} = 10 %}{% #{tag} #{name} %}[{{ #{name} }}]{% #{tag} #{name} %}"
+          else
+            "{% #{tag} #{name} %}{% #{tag} #{name} %}"
+          end
         end
 
         def capture_block(depth)
@@ -215,7 +279,9 @@ module Liquid
           arms = []
           arms << "{% when 1 %}#{body(depth: depth)}"
           arms << "{% when 2, 3 %}#{body(depth: depth)}"
+          arms << "{% when 4 or 5 %}#{body(depth: depth)}"
           arms << "{% when (4..6) %}#{body(depth: depth)}"
+          arms << "{% when empty %}#{body(depth: depth)}"
           arms << "{% when 'a' %}#{body(depth: depth)}"
           arms << "{% else %}#{body(depth: depth)}"
           "{% case #{expr} %}#{arms.sample(random: @random)}{% endcase %}"
@@ -251,8 +317,9 @@ module Liquid
           "{% ifchanged %}#{body(depth: depth)}{% endifchanged %}"
         end
 
-        def liquid_block(depth)
+        def liquid_block(_depth)
           lines = [
+            "# inline comment #{next_id}",
             "assign lq = #{pick(EXPRESSIONS)}",
             "echo lq",
             "if lq",
@@ -260,13 +327,13 @@ module Liquid
             "else",
             "echo 'F'",
             "endif",
+            "comment",
+            "ignored liquid comment",
+            "endcomment",
+            "for li in (1..3)",
+            "echo li",
+            "endfor",
           ]
-          lines << "comment"
-          lines << "ignored liquid comment"
-          lines << "endcomment"
-          lines << "for li in (1..3)"
-          lines << "echo li"
-          lines << "endfor"
           "{% liquid\n#{lines.join("\n")}\n%}"
         end
 
@@ -290,6 +357,22 @@ module Liquid
 
         def comment_block
           "{% comment %}hidden #{next_id}{% endcomment %}#{output_expr}"
+        end
+
+        def cycle_block
+          if maybe(0.5)
+            "{% cycle 'g': 'a', 'b' %}{% cycle 'g': 'a', 'b' %}{% cycle 'g': 'a', 'b' %}"
+          else
+            "{% cycle 'x', 'y' %}{% cycle 'x', 'y' %}{% cycle 'x', 'y' %}"
+          end
+        end
+
+        def raw_block
+          "{% raw %}{{ not_rendered }} {% if x %}{% endraw %}"
+        end
+
+        def doc_block
+          "{% doc %}documented #{next_id} {{ ignored }}{% enddoc %}#{output_expr}"
         end
       end
     end

@@ -237,6 +237,15 @@ class AdversarialTest < Minitest::Test
     assert_equal :reference_inconclusive, comparator.compare(protocol, ok)
   end
 
+  def test_oracle_classifies_stack_level_and_filesystem_errors
+    runner = FakeRunner.new { |spec| spec.template }
+    oracle = Adversarial::Oracle.new(subject: runner, reference: runner)
+
+    assert_equal :syntax, oracle.send(:classify_error, "Liquid::StackLevelError: Liquid error: Nesting too deep")
+    assert_equal :filesystem, oracle.send(:classify_error, "Liquid::FileSystemError: Could not find asset foo")
+    assert_equal :protocol, oracle.send(:classify_error, "Liquid::Spec::JsonRpc::ProtocolError: Invalid JSON")
+  end
+
   private
 
   def seed_spec(name, template)
