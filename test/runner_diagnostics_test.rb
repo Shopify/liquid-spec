@@ -92,7 +92,7 @@ class RunnerDiagnosticsTest < Minitest::Test
     assert_equal 1, status
     assert_includes stdout, "Error:    SyntaxError: dumb compile boom"
     assert_includes stdout, "Hint: START HERE"
-    assert_includes stdout, "Complexity level cleared: 0"
+    assert_includes stdout, "Complexity cleared: 0% (0/"
   end
 
   def test_unconfigured_json_rpc_adapter_prints_actionable_error_without_backtrace
@@ -117,7 +117,7 @@ class RunnerDiagnosticsTest < Minitest::Test
 
     assert_equal 1, status
     assert stdout.start_with?("Next best specs to work on:"), "stdout should start with the failure list, got:\n#{stdout[0,120]}"
-    assert_match(/Complexity level cleared: \d+ of \d+, \d+ passes, \d+ failures\./, stdout)
+    assert_match(/Complexity cleared: \d+(?:\.\d+)?% \(\d+\/\d+\) — \d+(?:\.\d+)?% of specs passed \(\d+\/\d+, \d+ failed\)\./, stdout)
     refute_includes stdout, "Missing features:"
     refute_includes stdout, "Known failures:"
     # no per-suite progress lines leak into default stdout
@@ -152,7 +152,7 @@ class RunnerDiagnosticsTest < Minitest::Test
       assert_equal 1, status
       assert_includes stdout, "1) [c=10] normal_failure"
       refute_includes stdout, "ruby_types_skipped"
-      assert_match(/, 1 skipped\./, stdout)
+      assert_match(/, 1 skipped\)\./, stdout)
     end
   end
 
