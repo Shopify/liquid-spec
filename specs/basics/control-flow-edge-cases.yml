@@ -450,3 +450,68 @@ specs:
   hint: |
     An output tag whose expression is empty or whitespace-only (`{{- -}}`)
     renders as empty string while still applying its whitespace trim markers.
+
+# ── High-friction edge cases from build logs ─────────────────────────────────
+
+- name: forloop_captured_via_assign_retains_post_loop_index
+  template: "{% assign outer = nil %}{% for x in (0..1) %}{% assign outer = forloop %}{% endfor %}{{ outer.index0 }}|{{ outer.index }}|{{ outer.length }}"
+  expected: "2|3|2"
+  complexity: 630
+  hint: |
+    QUIRK: `forloop` is a mutable drop object whose internal counter advances
+    after each iteration (including the final one). Capturing `forloop` with
+    `{% assign outer = forloop %}` and reading it after `{% endfor %}` observes
+    the post-incremented `index0 == length` (`2`) and `index == length + 1` (`3`).
+
+- name: for_offset_continue_clamps_when_previous_offset_exceeds_length
+  template: "{% for i in arr limit:2 offset:10 %}{{ i }}{% endfor %}|{% for i in arr offset:continue %}{{ i }}{% endfor %}"
+  environment:
+    arr: [1, 2, 3]
+  expected: "|"
+  complexity: 600
+  hint: |
+    When a `for` loop specifies an `offset` larger than the collection length,
+    the stored resume offset for `offset:continue` is at least the collection
+    length (not `0`), so a subsequent `offset:continue` loop over the same
+    collection yields zero items.
+
+- name: doc_tag_ignores_malformed_syntax_and_nested_raw
+  template: "A{% doc %}\n{% {{ {% if true %} {% raw %}\n{%- enddoc %}B"
+  expected: "AB"
+  complexity: 570
+  hint: |
+    `{% doc %}` consumes all raw text verbatim until `{% enddoc %}` (including
+    `{%- enddoc %}`), ignoring malformed Liquid delimiters (`{% {{`), unclosed
+    tags, and nested `{% raw %}` tags inside it.
+
+- name: raw_tag_preserves_unclosed_delimiters
+  template: "{% raw %}{{ {% {% if true %}{% endraw %}"
+  expected: "{{ {% {% if true %}"
+  complexity: 540
+  hint: |
+    `{% raw %}` scans raw source text verbatim until `{% endraw %}` without
+    attempting to tokenize or parse inner `{{` or `{%` delimiters.
+
+- name: comment_inside_liquid_tag_hides_else_and_endif
+  template: "{% liquid\n  if 1 != 1\n  comment\n  else\n    echo 123\n  endcomment\n  endif\n%}ok"
+  expected: "ok"
+  complexity: 590
+  hint: |
+    A `comment` ... `endcomment` block inside `{% liquid %}` suppresses all
+    lines between them—including `else` and `endif`—so they do not affect the
+    enclosing `if` structure.
+
+- name: render_forbids_nested_include_tag
+  template: "{% render 'outer' %}"
+  filesystem:
+    outer.liquid: "{% include 'inner' %}"
+    inner.liquid: "hi"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - include usage is not allowed in this context
+  complexity: 620
+  hint: |
+    Inside a partial loaded via `{% render %}`, the `{% include %}` tag is
+    disabled and must raise a render error (`include usage is not allowed in
+    this context`).

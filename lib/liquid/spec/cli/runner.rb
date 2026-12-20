@@ -1674,8 +1674,20 @@ module Liquid
               expected_label = is_error_spec ? "Expected Error" : "Expected"
               got_label = is_error_spec ? "Got Error" : "Got"
 
-              print_labeled_value(expected_label, result[:expected])
-              print_labeled_value(got_label, result[:actual])
+              expected_val = result[:expected]
+              if expected_val.nil? && is_error_spec
+                patterns = if spec.expects_parse_error?
+                  spec.error_patterns(:parse_error)
+                elsif spec.expects_render_error?
+                  spec.error_patterns(:render_error)
+                else
+                  spec.error_patterns(:output)
+                end
+                expected_val = patterns.map { |p| "- #{p.inspect}" }.join("\n           ")
+              end
+
+              print_labeled_value(expected_label, expected_val)
+              print_labeled_value(got_label, result[:actual]) unless result[:error] && result[:actual].nil?
               if result[:error]
                 puts "   Error:    #{result[:error].class}: #{result[:error].message}"
               end

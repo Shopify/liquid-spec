@@ -47,6 +47,10 @@ specs:
   errors:
     render_error:
       - Could not find
+  hint: |
+    When a dynamic `include` resolves to a string name that does not exist in
+    the filesystem, raise a `Liquid::FileSystemError` whose message includes
+    "Could not find" (e.g. `Could not find asset missing`).
 
 - name: dynamic_include_missing_partial_inline_error
   complexity: 1000
@@ -60,6 +64,10 @@ specs:
   errors:
     output:
       - Could not find
+  hint: |
+    In inline-error mode (`render_errors: true`), a missing dynamic `include`
+    partial renders `Liquid error (...): Could not find ...` directly into the
+    output instead of raising.
 
 - name: dynamic_include_illegal_name_error
   complexity: 1000
@@ -72,6 +80,10 @@ specs:
   errors:
     render_error:
       - Illegal template name
+  hint: |
+    Dynamic `include` requires the evaluated template name to be a String.
+    Non-string values (like integer `123`) must raise a render error matching
+    "Illegal template name".
 
 - name: dynamic_include_illegal_name_inline_error
   complexity: 1000

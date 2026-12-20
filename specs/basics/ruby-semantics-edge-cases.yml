@@ -148,3 +148,56 @@ specs:
     Iterating a `for` loop over a non-empty string yields the entire string as
     a single item (NOT individual characters). An empty string `""` yields zero
     iterations and runs the `else` branch.
+
+# ── High-friction Ruby filter & range quirks from build logs ─────────────────
+
+- name: replace_interprets_ruby_gsub_backreferences
+  template: "{{ 'toto' | replace: 't', '\\0' }}|{{ 'toto' | replace: 't', '\\1' }}|{{ 'toto' | replace: 't', '\\&' }}|{{ 'toto' | replace: 't', '\\\\' }}|{{ 'toto' | replace: 't', '\\`' }}|{{ 'toto' | replace: 't', \"\\'\" }}"
+  expected: "toto|oo|toto|\\o\\o|otoo|otoooo"
+  complexity: 700
+  hint: |
+    QUIRK: Liquid's `replace` delegates to Ruby's `String#gsub(pattern, repl)`,
+    which interprets backslash sequences in the replacement string: `\0` and
+    `\&` insert the matched text, `\1` inserts empty string (no capture group),
+    `\\` unescapes to a literal `\`, `` \` `` inserts the pre-match prefix, and
+    `\'` inserts the post-match suffix.
+
+- name: truncatewords_collapses_newlines_and_tabs_to_spaces
+  template: "{{ s | truncatewords: 3 }}"
+  environment:
+    s: "one\ntwo\tthree\r\nfour five"
+  expected: "one two three..."
+  complexity: 610
+  hint: |
+    `truncatewords` splits on ASCII whitespace (`\s+`) and rejoins the kept
+    words with a single ASCII space `" "`, collapsing newlines and tabs.
+
+- name: range_property_lookups_first_last_size_including_empty
+  template: "{% assign r = (3..7) %}{{ r.first }}|{{ r.last }}|{{ r.size }}|{% assign e = (7..3) %}{{ e.first }}|{{ e.last }}|{{ e.size }}"
+  expected: "3|7|5|7|3|0"
+  complexity: 620
+  hint: |
+    Ranges support `.first`, `.last`, and `.size` property lookups. Even on an
+    empty descending range `(7..3)`, `.first` returns the start bound (`7`),
+    `.last` returns the end bound (`3`), and `.size` returns `0`.
+
+- name: where_on_range_raises_cannot_select_property
+  template: "{{ (0..2) | where: 'bar' }}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - cannot select the property 'bar'
+  complexity: 650
+  hint: |
+    When `where` tries to select a string property from a non-hash/non-drop
+    element (such as integers produced by iterating a range `(0..2)`), it must
+    raise a render error: `cannot select the property 'bar'`.
+
+- name: base64_url_safe_encode_and_unpadded_jwt_decode
+  template: "{{ 'hello?world/1+2' | base64_url_safe_encode }}|{{ 'eyJhbGciOiJIUzI1NiJ9' | base64_url_safe_decode }}"
+  expected: "aGVsbG8_d29ybGQvMSsy|{\"alg\":\"HS256\"}"
+  complexity: 630
+  hint: |
+    `base64_url_safe_encode` uses `-` and `_` (RFC 4648 §5) with NO `=`
+    padding, and `base64_url_safe_decode` must accept unpadded URL-safe Base64
+    strings (such as JWT header/payload segments).
