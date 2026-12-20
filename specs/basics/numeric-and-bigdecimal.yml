@@ -1,0 +1,204 @@
+---
+_metadata:
+  hint: |
+    High-complexity numeric semantics: arbitrary-precision Bignum arithmetic
+    past i64 boundaries, exact Integer-vs-Float comparison above 2^53 and 2^63,
+    BigDecimal intermediate precision for decimal arithmetic, Ruby floor
+    division and floored modulo on negative numbers, half-away-from-zero
+    rounding, negative zero, and float formatting thresholds.
+
+specs:
+# ── Bignum & i64 boundary arithmetic ─────────────────────────────────────────
+
+- name: bignum_i64_max_overflow_promotes_to_bigint
+  template: "{{ 9223372036854775807 | plus: 1 }}|{{ -9223372036854775808 | minus: 1 }}|{{ -9223372036854775808 | abs }}"
+  expected: "9223372036854775808|-9223372036854775809|9223372036854775808"
+  complexity: 650
+  hint: |
+    Integer arithmetic must not wrap or overflow at 64-bit signed limits
+    (`i64::MAX` / `i64::MIN`). Promote overflowing operations (including
+    `abs` on `i64::MIN`) to arbitrary-precision integers (Bignum).
+
+- name: bignum_i64_max_squared
+  template: "{{ 9223372036854775807 | times: 9223372036854775807 }}"
+  expected: "85070591730234615847396907784232501249"
+  complexity: 680
+  hint: |
+    Multiplying two 64-bit integers produces a 126-bit exact integer without
+    loss of precision or conversion to IEEE 754 float.
+
+- name: bignum_2_to_128_arithmetic_via_string_coercion
+  template: "{{ n | plus: 1 }}|{{ n | minus: 1 }}|{{ n | divided_by: 2 }}|{{ n | modulo: 10 }}"
+  environment:
+    n: "340282366920938463463374607431768211456"
+  expected: "340282366920938463463374607431768211457|340282366920938463463374607431768211455|170141183460469231731687303715884105728|6"
+  complexity: 720
+  hint: |
+    Integer strings larger than `2^128` must coerce to exact arbitrary-precision
+    integers for `plus`, `minus`, `divided_by`, and `modulo`.
+
+# ── Exact Integer vs Float comparison above 2^53 and 2^63 ────────────────────
+
+- name: exact_int_float_comparison_above_2_to_53
+  template: "{% if 9007199254740993 == 9007199254740992.0 %}EQ{% else %}NEQ{% endif %}|{% if 9007199254740992.0 == 9007199254740993 %}EQ{% else %}NEQ{% endif %}|{% if 9007199254740993 > 9007199254740992.0 %}GT{% else %}LE{% endif %}|{% if 9007199254740992.0 < 9007199254740993 %}LT{% else %}GE{% endif %}"
+  expected: "NEQ|NEQ|GT|LT"
+  complexity: 740
+  hint: |
+    Never compare an Integer and a Float by casting the Integer to IEEE 754
+    `f64`! `2^53 + 1` (`9007199254740993`) rounds to `9007199254740992.0` in
+    `f64`, which would falsely report equality. Perform exact mathematical
+    comparison between integers and finite floats.
+
+- name: exact_int_float_filters_above_2_to_53
+  template: "{{ 9007199254740993 | at_most: 9007199254740992.0 }}|{{ 9007199254740992.0 | at_least: 9007199254740993 }}|{{ items | where: 'v', 9007199254740992.0 | size }}|{{ nums | sort | join: ',' }}"
+  environment:
+    items:
+      - v: 9007199254740993
+    nums: [9007199254740993, 9007199254740992.0]
+  expected: "9.007199254740992e+15|9007199254740993|0|9.007199254740992e+15,9007199254740993"
+  complexity: 760
+  hint: |
+    Exact Integer-vs-Float comparison applies across all comparison-based
+    filters: `at_most`, `at_least`, `where`, and `sort`.
+
+- name: exact_bigint_float_comparison_above_2_to_63
+  template: "{% if 9223372036854775809 == 9223372036854775808.0 %}EQ{% else %}NEQ{% endif %}|{% if 9223372036854775808.0 == 9223372036854775809 %}EQ{% else %}NEQ{% endif %}|{% if 9223372036854775809 > 9223372036854775808.0 %}GT{% else %}LE{% endif %}"
+  expected: "NEQ|NEQ|GT"
+  complexity: 780
+  hint: |
+    Exact comparison must also hold for arbitrary-precision integers above
+    `2^63` compared against IEEE 754 floats.
+
+# ── BigDecimal intermediate arithmetic & coercion ────────────────────────────
+
+- name: bigdecimal_exact_decimal_addition
+  template: "{{ '0.1' | plus: '0.2' }}|{{ 0.1 | plus: 0.2 }}"
+  expected: "0.3|0.3"
+  complexity: 660
+  hint: |
+    QUIRK: Liquid's `plus` (and `minus`/`times`) performs decimal arithmetic
+    via `BigDecimal` before converting the result back to `Float`. Thus both
+    `'0.1' | plus: '0.2'` and `0.1 | plus: 0.2` render `"0.3"`, NOT
+    `"0.30000000000000004"`.
+
+- name: bigdecimal_cancellation_preserves_small_remainder
+  template: "{{ '100000000000000000000.5' | minus: '100000000000000000000' }}"
+  expected: "0.5"
+  complexity: 750
+  hint: |
+    Because Liquid evaluates decimal `minus` with `BigDecimal`, subtracting
+    `10^20` from `10^20 + 0.5` yields exact `0.5`, whereas naive IEEE 754 `f64`
+    subtraction loses the `0.5` and yields `0.0`.
+
+- name: bigdecimal_large_result_converts_back_to_float
+  template: "{{ '12345678901234567890.12345' | plus: '0.00005' }}"
+  expected: "1.2345678901234567e+19"
+  complexity: 760
+  hint: |
+    After computing the exact `BigDecimal` sum, Liquid converts decimal filter
+    results back to `Float` (`to_f`), which formats large values in Ruby's
+    scientific notation (`1.2345678901234567e+19`).
+
+- name: bigdecimal_zero_and_integer_valued_decimal_formatting
+  template: "{{ '0.0' | plus: 0 }}|{{ '-0.0' | plus: 0 }}|{{ '1.5' | plus: '0.5' }}|{{ '6.0' | divided_by: '2.0' }}"
+  expected: "0.0|0.0|2.0|3.0"
+  complexity: 680
+  hint: |
+    Arithmetic involving a decimal operand produces a `Float` even when the
+    result is mathematically an integer (`2.0`, `3.0`, `0.0`). Note that
+    `'-0.0' | plus: 0` normalizes to positive `0.0`.
+
+- name: scientific_notation_strings_stop_at_e_during_coercion
+  template: "{{ '1e5' | plus: 1 }}|{{ '1.5e-2' | times: 2 }}|{{ '1.5e+2' | minus: 50 }}"
+  expected: "2|2|-49"
+  complexity: 700
+  hint: |
+    QUIRK: Liquid's string-to-number coercion (`Utils.to_number`) only treats
+    strings matching `/\A-?\d+\.\d+\z/` as decimals; everything else falls back
+    to integer prefix parsing (`to_i`), which stops at `'e'` or `'.'`. Thus
+    `'1e5'` coerces to `1`, `'1.5e-2'` to `1`, and `'1.5e+2'` to `1`.
+
+# ── Division & modulo semantics ──────────────────────────────────────────────
+
+- name: divided_by_negative_integers_uses_floor_division
+  template: "{{ -7 | divided_by: 2 }}|{{ 7 | divided_by: -2 }}|{{ -7 | divided_by: -2 }}|{{ -6 | divided_by: 2 }}"
+  expected: "-4|-4|3|-3"
+  complexity: 640
+  hint: |
+    QUIRK: Ruby integer division rounds toward negative infinity (floor
+    division), NOT toward zero (C/Rust truncating division). `-7 / 2` is `-4`
+    and `7 / -2` is `-4`, not `-3`.
+
+- name: divided_by_float_zero_returns_infinity
+  template: "{{ 1.0 | divided_by: 0.0 }}|{{ '1.0' | divided_by: '0.0' }}"
+  expected: "Infinity|Infinity"
+  complexity: 670
+  hint: |
+    QUIRK: Dividing a float (or decimal string) by `0.0` produces IEEE 754
+    `"Infinity"` rather than raising `ZeroDivisionError` (unlike integer
+    `1 | divided_by: 0`, which raises `Liquid::ZeroDivisionError`).
+
+- name: modulo_negative_integers_uses_floored_remainder
+  template: "{{ -7 | modulo: 3 }}|{{ 7 | modulo: -3 }}|{{ -7 | modulo: -3 }}|{{ -6 | modulo: 3 }}"
+  expected: "2|-2|-1|0"
+  complexity: 640
+  hint: |
+    QUIRK: Ruby's `%` operator (used by `modulo`) produces a remainder with the
+    same sign as the divisor (floored modulo), NOT the dividend (C/Rust `%`).
+    `-7 % 3 == 2`, `7 % -3 == -2`, and `-7 % -3 == -1`.
+
+- name: modulo_negative_float_and_decimal_string
+  template: "{{ '-7.5' | modulo: '2.0' }}|{{ -7.5 | modulo: 2.0 }}"
+  expected: "0.5|0.5"
+  complexity: 670
+  hint: |
+    Floored modulo also applies to floats and decimal strings: `-7.5 % 2.0`
+    equals `0.5` (same sign as divisor `2.0`).
+
+# ── Rounding, ceil, floor ────────────────────────────────────────────────────
+
+- name: round_uses_half_away_from_zero
+  template: "{{ 2.5 | round }}|{{ 3.5 | round }}|{{ -2.5 | round }}|{{ -3.5 | round }}"
+  expected: "3|4|-3|-4"
+  complexity: 620
+  hint: |
+    Ruby's `round` uses half-away-from-zero (NOT IEEE banker's round-half-to-
+    even): `2.5` rounds to `3`, `3.5` to `4`, `-2.5` to `-3`, `-3.5` to `-4`.
+
+- name: round_with_positive_zero_and_negative_precision
+  template: "{{ 2.55 | round: 1 }}|{{ '2.55' | round: 1 }}|{{ 1234 | round: -2 }}|{{ 1250 | round: -2 }}|{{ 3.7 | round: 0 }}"
+  expected: "2.6|2.6|1200|1300|4"
+  complexity: 660
+  hint: |
+    `round: 0` returns an integer (`4`, not `4.0`). Negative precision rounds
+    to powers of 10 (`1234 | round: -2` -> `1200`, `1250 | round: -2` -> `1300`).
+    `2.55 | round: 1` rounds to `2.6` via exact decimal rounding.
+
+- name: ceil_and_floor_on_negative_floats_and_strings
+  template: "{{ -1.1 | ceil }}|{{ -1.1 | floor }}|{{ -1.0 | ceil }}|{{ -1.0 | floor }}|{{ '-1.1' | ceil }}|{{ '-1.1' | floor }}"
+  expected: "-1|-2|-1|-1|-1|-2"
+  complexity: 620
+  hint: |
+    `ceil` rounds toward `+Infinity` (`-1.1` -> `-1`) and `floor` rounds toward
+    `-Infinity` (`-1.1` -> `-2`), returning an integer for both float and
+    decimal-string inputs.
+
+# ── Negative zero & float formatting ─────────────────────────────────────────
+
+- name: negative_zero_formatting_and_operations
+  template: "{{ -0.0 }}|{% if -0.0 == 0 %}EQ0{% endif %}|{% if -0.0 == 0.0 %}EQ00{% endif %}|{{ -0.0 | abs }}|{{ -0.0 | round }}|{{ -0.0 | ceil }}|{{ -0.0 | floor }}"
+  expected: "-0.0|EQ0|EQ00|0.0|0|0|0"
+  complexity: 690
+  hint: |
+    QUIRK: IEEE 754 negative zero renders as `"-0.0"`, compares equal to both
+    `0` and `0.0`, becomes `"0.0"` under `abs`, and becomes integer `"0"` under
+    `round`, `ceil`, and `floor`.
+
+- name: float_scientific_notation_thresholds
+  template: "{{ 0.0001 }}|{{ 0.00001 }}|{{ 1.0 }}|{{ 100000000000000.0 }}|{{ 1000000000000000.0 }}"
+  expected: "0.0001|1.0e-05|1.0|100000000000000.0|1.0e+15"
+  complexity: 710
+  hint: |
+    Ruby's `Float#to_s` uses fixed-point notation for `1e-4 <= |x| < 1e15`
+    (always including at least one fractional digit, e.g. `1.0`) and switches
+    to scientific notation (`1.0e-05`, `1.0e+15`) outside that range.

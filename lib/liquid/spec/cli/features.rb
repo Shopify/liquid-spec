@@ -134,6 +134,11 @@ module Liquid
             recommendation: :optional,
             note: "Requires the range iteration accounting introduced after Liquid 5.13. Keep it disabled until that behavior is implemented.",
           },
+          adversarial: {
+            description: "Adversarial, extreme nesting/chain, DoS boundary, and pathological stress specs",
+            recommendation: :optional,
+            note: "Tests extreme nesting depth limits (100/101-deep blocks, 1000-deep comments), massive boolean chains, integer-overflow range slices, and pathological parser edge cases. Opt out to keep the core ramp focused on standard Liquid semantics.",
+          },
         }.freeze
 
         RECOMMENDATION_LABELS = {

@@ -1869,8 +1869,8 @@ module Liquid
             begin
               LiquidSpec.do_compile(spec.template, compile_options, context)
             rescue => e
-              # Check if error class name contains "SyntaxError" (parse error)
-              if e.class.name.include?("SyntaxError")
+              # Check if error class name contains "SyntaxError" or "StackLevelError" (parse error)
+              if e.class.name.include?("SyntaxError") || e.class.name.include?("StackLevelError")
                 if spec.expects_parse_error?
                   return check_error_patterns(e, spec.error_patterns(:parse_error), "parse_error")
                 end

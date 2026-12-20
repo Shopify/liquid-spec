@@ -53,6 +53,7 @@ VALID_FEATURES = %w[
   shopify_resource_limits
   range_resource_limits
   activesupport
+  adversarial
 ].freeze
 
 VALID_ERROR_MODES = %w[strict strict2 lax warn].freeze

@@ -1,0 +1,1254 @@
+---
+_metadata:
+  features:
+  - adversarial
+  hint: Adversarial, DoS boundary, deep nesting, stress, and pathological parser quirk
+    specs. Opt out via `missing_features = [:adversarial]` to keep the core ramp focused
+    on standard Liquid semantics.
+specs:
+- name: adversarial_if_blocks_nest_100_deep
+  template: "{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}x{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}"
+  expected: x
+  complexity: 850
+  hint: Liquid enforces a maximum block nesting depth of 100. Exactly 100 nested `if`
+    blocks must parse and render cleanly without raising Nesting too deep.
+- name: adversarial_if_blocks_stop_at_101_deep
+  template: "{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}x{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}"
+  errors:
+    parse_error:
+    - Nesting too deep
+  complexity: 850
+  hint: Nesting 101 `if` blocks exceeds Liquid maximum block depth (100) and must
+    raise `Liquid::StackLevelError` (Nesting too deep) during parsing.
+  error_mode:
+  - strict2
+  - strict
+- name: adversarial_capture_blocks_nest_100_deep
+  template: "{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{%
+    endcapture %}{% endcapture %}"
+  expected: ''
+  complexity: 850
+  hint: Exactly 100 nested `capture` blocks are within the block nesting limit and
+    must succeed.
+- name: adversarial_capture_blocks_stop_at_101_deep
+  template: "{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture
+    x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{% capture x %}{%
+    capture x %}{% capture x %}{% capture x %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture %}{% endcapture
+    %}{% endcapture %}{% endcapture %}{% endcapture %}"
+  errors:
+    parse_error:
+    - Nesting too deep
+  complexity: 850
+  hint: 101 nested `capture` blocks exceed the 100-block nesting limit and must raise
+    `Liquid::StackLevelError` (Nesting too deep).
+  error_mode:
+  - strict2
+  - strict
+- name: adversarial_liquid_tag_blocks_nest_100_deep
+  template: |-
+    {% liquid
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    echo "x"
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    %}
+  expected: x
+  complexity: 860
+  hint: Blocks inside a `{% liquid %}` tag share the 100-level nesting limit; 100
+    nested `if` blocks inside `liquid` must succeed.
+- name: adversarial_liquid_tag_blocks_stop_at_101_deep
+  template: |-
+    {% liquid
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    if true
+    echo "x"
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    endif
+    %}
+  errors:
+    parse_error:
+    - Nesting too deep
+  complexity: 860
+  hint: 101 nested `if` blocks inside a `{% liquid %}` tag must raise `Liquid::StackLevelError`
+    (Nesting too deep).
+  error_mode:
+  - strict2
+  - strict
+- name: adversarial_for_blocks_stop_at_101_deep
+  template: "{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for
+    i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{%
+    for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1) %}{% for i in (1..1)
+    %}{% for i in (1..1) %}{% for i in (1..1) %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{% endfor
+    %}"
+  errors:
+    parse_error:
+    - Nesting too deep
+  complexity: 860
+  hint: 101 nested `for` blocks must raise `Liquid::StackLevelError` (Nesting too
+    deep) during parsing.
+  error_mode:
+  - strict2
+  - strict
+- name: adversarial_nested_comments_1000_deep
+  template: "{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment %}{% comment
+    %}{% comment %}{% comment %}{% comment %}{% comment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment %}{% endcomment
+    %}{% endcomment %}{% endcomment %}{% endcomment %}"
+  expected: ''
+  complexity: 870
+  hint: 'QUIRK: Nested `{% comment %}` tags do NOT increment the block nesting depth
+    counter because comment bodies are skipped linearly by counting open/close comment
+    tags. 1000-deep nested comments must succeed.'
+- name: adversarial_for_markup_error_before_depth_error
+  template: "{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if true %}{% if
+    true %}{% if true %}{% if true %}{% if true %}{% if true %}{% for bad %}{% endfor
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif
+    %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}{%
+    endif %}{% endif %}{% endif %}"
+  errors:
+    parse_error:
+    - SyntaxError
+    - For loops require
+  complexity: 880
+  hint: 'Tag markup validation runs before incrementing block depth when entering
+    the tag body: an invalid `for` tag at depth 101 raises `SyntaxError`, not `Nesting
+    too deep`.'
+  error_mode:
+  - strict2
+  - strict
+- name: adversarial_if_and_chain_500_clauses
+  template: "{% if true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true and true and true and
+    true and true and true and true and true and true and true %}ok{% endif %}"
+  expected: ok
+  complexity: 880
+  hint: Long boolean `and` chains (500 clauses) must parse and evaluate iteratively
+    without blowing the call stack.
+- name: adversarial_if_or_chain_500_clauses
+  template: "{% if false or false or false or false or false or false or false or
+    false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or false or false or false
+    or false or false or false or false or false or false or true %}ok{% endif %}"
+  expected: ok
+  complexity: 880
+  hint: Long boolean `or` chains (500 clauses) must parse and evaluate iteratively
+    without stack overflow.
+- name: adversarial_for_range_slice_i32_max_offset_and_i32_min_limit
+  template: "[{% for i in (2147483647..2147483647) offset:1 %}{{ i }}{% endfor %}]|[{%
+    for i in (-2147483648..-2147483648) limit:0 %}{{ i }}{% endfor %}]"
+  expected: "[]|[]"
+  complexity: 890
+  hint: 'Range slicing with `offset: 1` at `i32::MAX` (`2147483647`) or `limit: 0`
+    at `i32::MIN` (`-2147483648`) must not overflow 32-bit signed arithmetic and must
+    yield empty iterations.'
+- name: adversarial_large_range_array_filters_1500
+  template: '{{ (1..1500) | reverse | first }}-{{ (1..1500) | reverse | last }}|{{
+    (1..1500) | join: "" | size }}|{{ (1..1500) | sum }}|{{ (1..1500) | sort | last
+    }}'
+  expected: 1500-1|4893|1125750|1500
+  complexity: 890
+  hint: Array filters (`reverse`, `join`, `sum`, `sort`) must handle large ranges
+    (1500+ elements) past internal capacity/chunking thresholds accurately.
+- name: adversarial_case_shared_body_exponential_nesting
+  template: "{% case v %}{% when 1, 1 %}{% case v %}{% when 1, 1 %}{% case v %}{%
+    when 1, 1 %}{% case v %}{% when 1, 1 %}x{% endcase %}{% endcase %}{% endcase %}{%
+    endcase %}"
+  environment:
+    v: 1
+  expected: xxxxxxxxxxxxxxxx
+  complexity: 900
+  hint: Because each duplicate matching `when` value re-executes the branch body,
+    4-deep nested `when 1, 1` executes the innermost body 2^4 = 16 times.
+- name: adversarial_for_second_else_closes_the_tag
+  template: "{% for x in (1..2) %}X{% else %}Y{% else %}Z"
+  expected: XXZ
+  complexity: 920
+  hint: 'QUIRK: In Liquid `for` tag parsing, a second `{% else %}` unexpectedly terminates
+    the `for` block (discarding the first `else` body) and leaves everything after
+    it (`Z`) as outer template text.'
+- name: adversarial_for_second_else_discards_first_else_body
+  template: "{% for x in e %}X{% else %}Y{% else %}Z"
+  environment:
+    e: []
+  expected: Z
+  complexity: 920
+  hint: 'QUIRK: When a `for` tag has two `{% else %}` clauses and an empty collection,
+    the first `else` body (`Y`) is discarded and `Z` renders as outer text after the
+    prematurely closed `for` tag.'
+- name: adversarial_leading_and_as_identifier_before_or
+  template: "{% if and or true %}A{% else %}B{% endif %}|{% unless and or true %}A{%
+    else %}B{% endunless %}"
+  expected: A|B
+  complexity: 930
+  hint: 'QUIRK: `and` is not a reserved keyword at the start of a condition expression—it
+    parses as a variable lookup (`and`, which is `nil`), followed by the boolean operator
+    `or` and `true`, evaluating to truthy.'
+- name: adversarial_liquid_tag_name_stops_at_trailing_hyphen
+  template: |-
+    {%- liquid
+      assign a = 1
+      if a == 1
+        assign b = 2
+      endif-
+    -%}[{{ b }}]
+  expected: "[2]"
+  complexity: 940
+  hint: 'QUIRK: Inside `{% liquid %}`, tag names stop at non-word characters, so `endif-`
+    parses as tag name `endif` with markup `-` and still closes the `if` block.'
