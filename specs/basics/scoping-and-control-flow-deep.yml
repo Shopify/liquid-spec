@@ -1,0 +1,278 @@
+---
+_metadata:
+  hint: |
+    Deep control-flow, scoping, tag interaction, and strict2-vs-strict syntax
+    compatibility specs covering ifchanged, cycle, case/when, assign/capture/
+    increment/decrement, for/tablerow/break/continue, liquid/echo/raw/comment/
+    doc, render/include isolation, and strict2 relaxed filter syntax.
+
+specs:
+- name: ifchanged_nested_shares_single_context_register
+  template: "{% ifchanged %}{% ifchanged %}hello{% endifchanged %}{% endifchanged %}|{% for x in (1..3) %}[{% ifchanged %}{% ifchanged %}{{ x }}{% endifchanged %}{% endifchanged %}]{% endfor %}"
+  expected: "|[][][]"
+  complexity: 650
+  hint: |
+    QUIRK: All `{% ifchanged %}` tags share a single register slot
+    (`context.registers[:ifchanged]`). When an inner `ifchanged` renders
+    `"hello"`, it updates the register to `"hello"`; the enclosing outer
+    `ifchanged` then compares its captured output `"hello"` against the same
+    register, sees no change, and emits nothing.
+
+- name: ifchanged_tracks_changes_across_separate_loops
+  template: "{% for x in a %}{% ifchanged %}{{ x }}{% endifchanged %}{% endfor %}|{% for x in b %}{% ifchanged %}{{ x }}{% endifchanged %}{% endfor %}"
+  environment:
+    a: [1, 1, 2]
+    b: [2, 3, 3]
+  expected: "12|3"
+  complexity: 520
+  hint: |
+    Because `ifchanged` state lives on the render context rather than on a
+    specific `for` loop, the last emitted value (`"2"`) from the first loop
+    suppresses a leading `"2"` in a subsequent loop.
+
+- name: ifchanged_empty_output_never_renders_on_first_hit
+  template: "[{% ifchanged %}{% endifchanged %}][{% ifchanged %}a{% endifchanged %}][{% ifchanged %}{% endifchanged %}]"
+  expected: "[][a][]"
+  complexity: 500
+  hint: |
+    The `ifchanged` register starts at `nil`, and rendering an empty body
+    produces `""` (`"" != nil`, updating the register to `""` while outputting
+    nothing). Subsequent `"a"` outputs `"a"`, then `""` updates register to `""`.
+
+- name: cycle_persists_across_loops_and_isolates_named_groups
+  template: "{% for i in (1..2) %}{% cycle 'a', 'b', 'c' %}{% endfor %}|{% for i in (1..2) %}{% cycle 'a', 'b', 'c' %}{% endfor %}|{% cycle 'g': '1', '2' %}{% cycle 'g': '1', '2' %}{% cycle 'g': '1', '2' %}"
+  expected: "ab|ca|121"
+  complexity: 490
+  hint: |
+    Unnamed `cycle` tags are keyed by their argument list and persist across
+    separate loops (`ab` then `ca`). Named `cycle` groups (`'g':`) maintain
+    independent counters keyed by the evaluated group name.
+
+- name: cycle_dynamic_group_name_and_variable_values
+  template: "{% assign g = 'grp' %}{% assign v1 = 'X' %}{% assign v2 = 'Y' %}{% cycle g: v1, v2 %}{% cycle 'grp': v1, v2 %}{% cycle g: 'A', 'B' %}"
+  expected: "XYA"
+  complexity: 510
+  hint: |
+    A variable group name (`g` evaluating to `'grp'`) shares the same cycle
+    counter as a literal `'grp'`, advancing the index modulo the current cycle
+    tag's argument count (`0 -> X`, `1 -> Y`, `2 % 2 == 0 -> A`).
+
+- name: case_when_executes_every_matching_branch
+  template: "{% case 2 %}{% when 1, 2 %}A{% when 2 or 3 %}B{% when 2 %}C{% else %}D{% endcase %}"
+  expected: "ABC"
+  complexity: 500
+  hint: |
+    QUIRK: Liquid `case`/`when` does NOT stop after the first matching `when`
+    clause — every `when` branch whose condition matches executes in order
+    (`ABC`), and `else` runs only if zero `when` clauses matched.
+
+- name: case_nil_does_not_match_when_empty_but_matches_when_blank
+  template: "{% case missing %}{% when empty %}E{% else %}NE{% endcase %}|{% case missing %}{% when blank %}B{% else %}NB{% endcase %}"
+  expected: "NE|B"
+  complexity: 540
+  hint: |
+    `case`/`when` uses Liquid equality: `nil == empty` is `false` (so `missing`
+    falls through to `else`), whereas `nil == blank` is `true`.
+
+- name: case_when_range_uses_equality_not_membership
+  template: "{% case 2 %}{% when (1..3) %}R{% else %}E{% endcase %}|{% assign r = (1..3) %}{% case r %}{% when (1..3) %}R{% else %}E{% endcase %}"
+  expected: "E|R"
+  complexity: 530
+  hint: |
+    Unlike Ruby's `case ===`, Liquid `case`/`when` compares with `==`, NOT
+    range membership: `2 == (1..3)` is `false` (`E`), while `(1..3) == (1..3)`
+    is `true` (`R`).
+
+- name: increment_and_decrement_share_counter_namespace_separate_from_assign
+  template: "{% assign c = 10 %}{% increment c %},{% increment c %},[{{ c }}],{% decrement c %},{% decrement c %},[{{ c }}]"
+  expected: "0,1,[10],1,0,[10]"
+  complexity: 510
+  hint: |
+    `increment` and `decrement` share a dedicated environment counter namespace
+    completely independent of `assign`. `increment` post-increments from 0
+    (`0`, `1`, leaving counter at `2`); `decrement` pre-decrements that same
+    counter (`1`, `0`), while `{{ c }}` remains `10`.
+
+- name: capture_empty_produces_truthy_empty_string_and_shadows_assign
+  template: "{% assign s = false %}{% capture s %}{% endcapture %}{% if s %}T{% else %}F{% endif %}|{% if s == empty %}E{% else %}NE{% endif %}|{% if s == blank %}B{% else %}NB{% endif %}"
+  expected: "T|E|B"
+  complexity: 470
+  hint: |
+    `capture` always assigns a `String` (even when its body produces nothing,
+    assigning `""`), overwriting any prior `assign` (`false`). An empty string
+    is truthy (`T`), `== empty` (`E`), and `== blank` (`B`).
+
+- name: for_offset_continue_chains_across_same_collection
+  template: "{% for i in (1..5) limit: 2 %}{{ i }}{% endfor %}|{% for i in (1..5) offset: continue limit: 2 %}{{ i }}{% endfor %}|{% for i in (1..5) offset: continue %}{{ i }}{% endfor %}"
+  expected: "12|34|5"
+  complexity: 500
+  hint: |
+    `offset: continue` resumes iteration from where the previous `for` loop
+    over the same loop name stopped (`12`, then `34`, then `5`).
+
+- name: for_parentloop_three_levels_deep
+  template: "{% for a in (1..2) %}{% for b in (1..2) %}{% for c in (1..1) %}{{ forloop.parentloop.parentloop.index }}.{{ forloop.parentloop.index }}.{{ forloop.index }};{% endfor %}{% endfor %}{% endfor %}"
+  expected: "1.1.1;1.2.1;2.1.1;2.2.1;"
+  complexity: 510
+  hint: |
+    Nested `for` loops form a linked chain via `forloop.parentloop`, accessible
+    to arbitrary depth (`parentloop.parentloop.index`).
+
+- name: for_float_offset_raises_invalid_integer
+  template: "{% for i in (1..3) offset: 1.5 %}{{ i }}{% endfor %}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid integer
+  complexity: 560
+  hint: |
+    `for` loop `offset:` and `limit:` require integer values. Passing a float
+    literal such as `1.5` or `-0.0` raises `ArgumentError` (`invalid integer`).
+
+- name: for_negative_zero_float_offset_raises_invalid_integer
+  template: "{% for i in (1..3) offset: -0.0 %}{{ i }}{% endfor %}"
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - invalid integer
+  complexity: 570
+  hint: |
+    Even `-0.0` is a Float, not an Integer, and fails integer coercion in
+    `for` loop `offset:` with `invalid integer`.
+
+- name: break_and_continue_inside_capture_in_for_loop
+  template: "{% for i in (1..3) %}{% capture cap %}X{{ i }}{% if i == 2 %}{% break %}{% endif %}Y{% endcapture %}[{{ cap }}]{% endfor %}|{% for i in (1..3) %}{% capture cap %}X{{ i }}{% if i == 2 %}{% continue %}{% endif %}Y{% endcapture %}[{{ cap }}]{% endfor %}"
+  expected: "[X1Y]|[X1Y][X3Y]"
+  complexity: 580
+  hint: |
+    When `{% break %}` or `{% continue %}` fires inside a `{% capture %}`
+    nested in a `{% for %}` loop, the interrupt propagates out of `capture` to
+    the enclosing `for` loop immediately, skipping the remainder of that loop
+    iteration (so `[{{ cap }}]` is not emitted for iteration 2).
+
+- name: liquid_tag_inline_comments_and_nested_blocks
+  template: |-
+    {% liquid
+      # single hash comment
+      assign a = 1
+      ### multi hash comment
+      if a == 1
+        echo a | plus: 2
+      endif
+    %}
+  expected: "3"
+  complexity: 480
+  hint: |
+    Inside `{% liquid %}`, lines beginning with `#` (including `###`) are
+    inline comments and ignored while nested tags (`assign`, `if`, `echo`)
+    execute normally.
+
+- name: liquid_tag_nested_liquid_keyword_with_newline_before_close_trim
+  template: "{%- liquid liquid liquid echo liquid \n-%}"
+  expected: ""
+  complexity: 640
+  hint: |
+    Inside `{%- liquid ... -%}`, a newline immediately preceding the closing
+    trim marker `-%}` must parse cleanly without crashing or dropping the
+    preceding statement.
+
+- name: echo_tag_with_filter_chain_and_keyword_args
+  template: "{% echo false | default: 'fallback', allow_false: true %}|{% echo 'hi' | append: '!' | upcase %}"
+  expected: "false|HI!"
+  complexity: 450
+  hint: |
+    `{% echo %}` evaluates a full variable expression including chained filters
+    and keyword arguments, identical to `{{ ... }}`.
+
+- name: raw_and_doc_tags_preserve_unclosed_liquid_syntax
+  template: "{% raw %}{% if x %}{{ a | b }}{% endraw %}|{% doc %}unclosed {% if true %} {{ foo {% enddoc %}OK"
+  expected: "{% if x %}{{ a | b }}|OK"
+  complexity: 470
+  hint: |
+    Both `{% raw %}` and `{% doc %}` treat their bodies as opaque text so
+    unclosed or invalid Liquid tags inside them do not trigger parse errors;
+    `raw` emits its body verbatim while `doc` suppresses all output.
+
+- name: nested_comment_tags_require_matching_endcomment
+  template: "{% comment %}outer {% comment %}inner{% endcomment %} still outer{% endcomment %}OK"
+  expected: "OK"
+  complexity: 490
+  hint: |
+    `{% comment %}` tags nest: an inner `{% endcomment %}` only closes the
+    inner `{% comment %}`, so text between the inner and outer `endcomment`
+    remains commented out.
+
+- name: render_isolates_increment_and_cycle_while_include_shares_them
+  template: "{% increment c %}{% cycle 'a', 'b' %}{% render 'p' %}{% increment c %}{% cycle 'a', 'b' %}|{% increment d %}{% cycle 'x', 'y' %}{% include 'q' %}{% increment d %}{% cycle 'x', 'y' %}"
+  filesystem:
+    p: "[{% increment c %}{% cycle 'a', 'b' %}]"
+    q: "[{% increment d %}{% cycle 'x', 'y' %}]"
+  expected: "0a[0a]1b|0x[1y]2x"
+  complexity: 540
+  hint: |
+    `{% render %}` starts fresh isolated `increment`/`decrement` and `cycle`
+    state inside the partial (leaving the caller's state untouched), whereas
+    `{% include %}` shares both counter and cycle state with the caller.
+
+- name: render_hides_outer_forloop_while_include_exposes_it
+  template: "{% for i in (1..2) %}{% render 'fl' %}{% endfor %}|{% for i in (1..2) %}{% include 'fl' %}{% endfor %}"
+  filesystem:
+    fl: "[{{ forloop.index }}]"
+  expected: "[][]|[1][2]"
+  complexity: 530
+  hint: |
+    Inside a `for` loop, `{% render %}` does NOT inherit the outer `forloop`
+    object (`forloop.index` is nil), whereas `{% include %}` shares scope and
+    sees the enclosing `forloop`.
+
+- name: strict2_accepts_trailing_comma_in_filter_arguments
+  template: "{{ 'a' | append: 'b', }}|{% assign x = 'c' | append: 'd', %}{{ x }}"
+  error_mode: strict2
+  expected: "ab|cd"
+  complexity: 560
+  hint: |
+    In `strict2` mode (Liquid 5.12+), a trailing comma after filter arguments
+    in output tags and `assign` is accepted (`ab|cd`). In legacy `strict` mode
+    the same trailing comma is a syntax error.
+
+- name: strict_rejects_trailing_comma_in_filter_arguments
+  template: "{{ 'a' | append: 'b', }}"
+  error_mode: strict
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 560
+  hint: |
+    Legacy `strict` mode rejects a trailing comma after filter arguments
+    (`[:end_of_string] is not a valid expression`), whereas `strict2` accepts it.
+
+- name: strict2_accepts_empty_colon_in_filter_call
+  template: "{{ 'a' | upcase: }}"
+  error_mode: strict2
+  expected: "A"
+  complexity: 560
+  hint: |
+    In `strict2` mode, a filter followed by a colon with zero arguments
+    (`upcase:`) is valid and invokes the filter with no extra arguments (`A`).
+
+- name: strict_rejects_empty_colon_in_filter_call
+  template: "{{ 'a' | upcase: }}"
+  error_mode: strict
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 560
+  hint: |
+    Legacy `strict` mode rejects an empty colon after a filter name (`upcase:`),
+    whereas `strict2` accepts it.
+
+- name: strict_allows_bare_bracket_lookup_unlike_strict2
+  template: "{{ ['x'] }}"
+  environment:
+    x: hi
+  error_mode: strict
+  expected: "hi"
+  complexity: 580
+  hint: |
+    Legacy `strict` mode permits bare bracket root lookups (`{{ ['x'] }}` ->
+    `"hi"`), whereas `strict2` rejects bare brackets and requires `self['x']`.

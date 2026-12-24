@@ -417,3 +417,28 @@
     Rstrip removes trailing whitespace only. Empty strings have no trailing
     whitespace, so return empty unchanged. All whitespace filters should
     gracefully handle empty inputs.
+
+- name: "filter_extra_positional_argument_raises_arity_error"
+  template: "{{ 'a' | replace: 'a', 'b', nil }}"
+  render_errors: true
+  features: [inline_errors]
+  expected: "Liquid error (line 1): wrong number of arguments (given 4, expected 2..3)"
+  complexity: 520
+  hint: |
+    Liquid filters are Ruby methods and enforce their arity. `replace` takes
+    the piped input plus search and replacement (2..3 positional arguments);
+    passing an extra `nil` third argument is a render error: `wrong number
+    of arguments (given 4, expected 2..3)`. Do not silently ignore extra
+    arguments.
+
+- name: "filter_extra_argument_on_unary_filter_raises_arity_error"
+  template: "{{ 'a' | upcase: nil }}"
+  render_errors: true
+  features: [inline_errors]
+  expected: "Liquid error (line 1): wrong number of arguments (given 2, expected 1)"
+  complexity: 510
+  hint: |
+    The same arity rule applies to filters that take only the piped input:
+    `upcase` accepts exactly 1 argument (the input), so adding `: nil` yields
+    `wrong number of arguments (given 2, expected 1)` as an inline render
+    error rather than silently ignoring the extra argument.

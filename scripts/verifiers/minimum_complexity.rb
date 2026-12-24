@@ -29,6 +29,7 @@ FEATURE_FLOORS = {
   "shopify_string_access" => 200,
   "shopify_error_format"  => 200,
   "shopify_includes"      => 200,
+  "adversarial"           => 800,
 }.freeze
 
 # Non-feature conditions that also impose a floor

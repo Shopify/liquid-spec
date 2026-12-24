@@ -474,7 +474,7 @@ module Liquid
               @current_spec = nil
 
               if config.verbose && !json_mode
-                parts = ["#{passed}/#{suite_specs.size} passed"]
+                parts = ["#{format_percent(passed, suite_specs.size)} passed (#{passed}/#{suite_specs.size})"]
                 parts << "#{failed} failed" if failed > 0
                 parts << "#{errors} errors" if errors > 0
                 parts << "#{known_failed} known" if known_failed > 0
@@ -1500,10 +1500,13 @@ module Liquid
           end
 
           def output_run_json(run_id:, adapter:, missing_features:, totals:, max_complexity_reached:, max_possible_complexity:, failures:, known_failures:, known_fixed:, passed_specs:, skipped_suites:)
+            total_run = totals[:passed].to_i + totals[:failed].to_i + totals[:errors].to_i
             payload = {
               run_id: run_id,
               adapter: adapter,
               status: failures.empty? && known_fixed.empty? ? "success" : "fail",
+              complexity_cleared_pct: percent_value(max_complexity_reached, max_possible_complexity),
+              specs_passed_pct: percent_value(totals[:passed].to_i, total_run),
               totals: totals,
               max_complexity_reached: max_complexity_reached,
               max_possible_complexity: max_possible_complexity,
@@ -1553,8 +1556,20 @@ module Liquid
             end
           end
 
+          def percent_value(numerator, denominator)
+            return 0.0 if denominator.nil? || denominator <= 0
+
+            (numerator * 100.0 / denominator).round(1)
+          end
+
+          def format_percent(numerator, denominator)
+            pct = percent_value(numerator, denominator)
+            pct == pct.to_i ? "#{pct.to_i}%" : "#{pct}%"
+          end
+
           def print_run_summary(total_passed:, total_failed:, total_errors:, max_complexity_reached:, max_possible:, total_skipped:, failures:, known_fixed:, passed_specs:, list_passed:, max_failures:, skipped_features:, suite_label: nil)
             failures_count = total_failed + total_errors
+            total_run = total_passed + failures_count
             if failures.any?
               puts "Next best specs to work on:"
               puts ""
@@ -1562,9 +1577,13 @@ module Liquid
             end
             print_known_fixed(known_fixed) if known_fixed.any?
             print_passed_specs(passed_specs) if list_passed
-            parts = ["Complexity level cleared: #{max_complexity_reached} of #{max_possible}", "#{total_passed} passes", "#{failures_count} failures"]
-            parts << "#{total_skipped} skipped" if total_skipped > 0
-            puts parts.join(", ") + "."
+
+            complexity_pct = format_percent(max_complexity_reached, max_possible)
+            specs_pct = format_percent(total_passed, total_run)
+            spec_details = ["#{total_passed}/#{total_run}"]
+            spec_details << "#{failures_count} failed" if failures_count > 0
+            spec_details << "#{total_skipped} skipped" if total_skipped > 0
+            puts "Complexity cleared: #{complexity_pct} (#{max_complexity_reached}/#{max_possible}) — #{specs_pct} of specs passed (#{spec_details.join(", ")})."
 
             # Show suite selection so output is self-describing.
             puts "  Suite: #{suite_label}" if suite_label
@@ -1674,8 +1693,20 @@ module Liquid
               expected_label = is_error_spec ? "Expected Error" : "Expected"
               got_label = is_error_spec ? "Got Error" : "Got"
 
-              print_labeled_value(expected_label, result[:expected])
-              print_labeled_value(got_label, result[:actual])
+              expected_val = result[:expected]
+              if expected_val.nil? && is_error_spec
+                patterns = if spec.expects_parse_error?
+                  spec.error_patterns(:parse_error)
+                elsif spec.expects_render_error?
+                  spec.error_patterns(:render_error)
+                else
+                  spec.error_patterns(:output)
+                end
+                expected_val = patterns.map { |p| "- #{p.inspect}" }.join("\n           ")
+              end
+
+              print_labeled_value(expected_label, expected_val)
+              print_labeled_value(got_label, result[:actual]) unless result[:error] && result[:actual].nil?
               if result[:error]
                 puts "   Error:    #{result[:error].class}: #{result[:error].message}"
               end
@@ -1869,8 +1900,8 @@ module Liquid
             begin
               LiquidSpec.do_compile(spec.template, compile_options, context)
             rescue => e
-              # Check if error class name contains "SyntaxError" (parse error)
-              if e.class.name.include?("SyntaxError")
+              # Check if error class name contains "SyntaxError" or "StackLevelError" (parse error)
+              if e.class.name.include?("SyntaxError") || e.class.name.include?("StackLevelError")
                 if spec.expects_parse_error?
                   return check_error_patterns(e, spec.error_patterns(:parse_error), "parse_error")
                 end

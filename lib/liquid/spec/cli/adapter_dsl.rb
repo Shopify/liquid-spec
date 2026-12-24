@@ -74,6 +74,7 @@ module LiquidSpec
     shopify_error_format: "Shopify-specific error message formatting",
     shopify_includes: "Shopify-specific include/render behavior",
     ruby_drops: "Tests requiring Ruby drop objects with specific behavior",
+    to_liquid_call_count: "Tests asserting Ruby's exact to_liquid invocation count",
     drop_class_output: "Tests expecting Ruby Drop class-name output",
     template_factory: "Tests using custom template factories for partial lookup",
     binary_data: "Tests with binary/non-UTF8 data",
@@ -82,6 +83,7 @@ module LiquidSpec
     shopify_resource_limits: "Shopify resource limit enforcement (render score tracking, cumulative limits across partials)",
     range_resource_limits: "Post-5.13 range iteration resource-limit accounting",
     randomness: "Specs using generated random values for increased coverage",
+    adversarial: "Adversarial, extreme nesting/chain, DoS boundary, and pathological stress specs",
   }.freeze
   class Configuration
     attr_accessor :suite, :filter, :verbose, :strict_only

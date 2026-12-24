@@ -1,0 +1,218 @@
+---
+_metadata:
+  hint: |
+    Standard Liquid edge cases discovered while integrating Liquid engines with
+    real-world Storefront themes (Debut, Dawn, Horizon) and replay corpora.
+    All templates and data are 100% synthetic and non-Shopify-specific.
+
+specs:
+# ============================================================================
+# Cycle comma / colon literal parsing across lax vs strict2
+# ============================================================================
+- name: cycle_comma_literal_lax_splits_legacy_regex
+  template: "{% for i in (1..4) %}{% cycle ',', ';' %}{% endfor %}"
+  expected: ";;;;"
+  error_mode: lax
+  complexity: 420
+  hint: |
+    In lax mode, Liquid's legacy cycle regex splits arguments on commas before
+    string tokenization, so ',' does not match as a literal string value and
+    only ';' cycles on every iteration.
+
+- name: cycle_comma_literal_strict2_preserves_quoted_comma
+  template: "{% for i in (1..4) %}{% cycle ',', ';' %}{% endfor %}"
+  expected: ",;,;"
+  error_mode: strict2
+  complexity: 420
+  hint: |
+    In strict2 mode, the parser tokenizes quoted string literals properly, so
+    ',' and ';' alternate cleanly: ,;,;.
+
+- name: cycle_colon_literal_lax
+  template: "{% for i in (1..4) %}{% cycle ':', ';' %}{% endfor %}"
+  expected: ":;:;"
+  error_mode: lax
+  complexity: 420
+  hint: |
+    A quoted colon ':' as the first cycle argument is a value, not a named
+    group separator, when followed by a comma.
+
+- name: cycle_colon_literal_strict2
+  template: "{% for i in (1..4) %}{% cycle ':', ';' %}{% endfor %}"
+  expected: ":;:;"
+  error_mode: [strict2, strict]
+  complexity: 420
+  hint: |
+    In strict2 mode, a quoted colon ':' followed by a comma is a string value
+    in an unnamed cycle.
+
+- name: cycle_named_group_with_comma_literal_strict2
+  template: "{% for i in (1..4) %}{% cycle 'sep': ',', ';' %}{% endfor %}"
+  expected: ",;,;"
+  error_mode: strict2
+  complexity: 430
+  hint: |
+    Named cycle group 'sep' with quoted comma and semicolon values alternates
+    cleanly in strict2 mode.
+
+- name: cycle_embedded_comma_in_quoted_string_lax
+  template: "{% for i in (1..2) %}{% cycle 'a,b', 'c' %}{% endfor %}"
+  expected: ""
+  error_mode: lax
+  complexity: 440
+  hint: |
+    In lax mode, Liquid's legacy cycle regex fails to parse an embedded comma
+    inside a quoted string literal and emits nothing.
+
+- name: cycle_embedded_comma_in_quoted_string_strict2
+  template: "{% for i in (1..2) %}{% cycle 'a,b', 'c' %}{% endfor %}"
+  expected: "a,bc"
+  error_mode: strict2
+  complexity: 440
+  hint: |
+    In strict2 mode, quoted strings containing commas ('a,b') are valid cycle
+    values.
+
+# ============================================================================
+# Include 'with' keyword-only arguments (lax compatibility) & scope isolation
+# ============================================================================
+- name: include_with_kwarg_only_lax
+  template: "{% include 'card' with title: 'hi', count: 2 %}"
+  filesystem:
+    card.liquid: "{{ title }}:{{ count }}"
+  expected: "hi:2"
+  error_mode: lax
+  complexity: 450
+  hint: |
+    In lax mode, {% include 'partial' with key: val, key2: val2 %} (without a
+    positional expression after 'with') binds the keyword arguments as local
+    variables in the included snippet.
+
+- name: include_with_expr_and_kwargs_lax
+  template: "{% include 'card' with item, label: 'sale' %}"
+  environment:
+    item: hat
+  filesystem:
+    card.liquid: "{{ card }}:{{ label }}"
+  expected: "hat:sale"
+  error_mode: lax
+  complexity: 420
+  hint: |
+    {% include 'card' with item, label: 'sale' %} binds both the positional
+    variable named after the partial ('card') and trailing keyword arguments.
+
+- name: include_with_expr_and_kwargs_strict2
+  template: "{% include 'card' with item, label: 'sale' %}"
+  environment:
+    item: hat
+  filesystem:
+    card.liquid: "{{ card }}:{{ label }}"
+  expected: "hat:sale"
+  error_mode: [strict2, strict]
+  complexity: 420
+  hint: |
+    In strict2 mode, {% include 'card' with item, label: 'sale' %} binds both
+    the positional value ('card') and keyword arguments ('label').
+
+- name: include_shares_and_mutates_caller_scope
+  template: "{% include 'set_x' %}{{ x }}"
+  filesystem:
+    set_x.liquid: "{% assign x = 'from_include' %}"
+  expected: "from_include"
+  error_mode: [strict2, strict]
+  complexity: 350
+  hint: |
+    Unlike {% render %}, {% include %} executes in the caller's scope so
+    assignments inside the partial are visible after the include tag.
+
+- name: render_does_not_mutate_caller_scope
+  template: "{% assign x = 'outer' %}{% render 'set_x' %}{{ x }}"
+  filesystem:
+    set_x.liquid: "{% assign x = 'inner' %}"
+  expected: "outer"
+  error_mode: [strict2, strict]
+  complexity: 350
+  hint: |
+    {% render %} executes in an isolated scope; assignments inside the rendered
+    snippet must not leak back into or overwrite the caller's variables.
+
+- name: render_sees_static_environment_globals
+  template: "{% render 'p' %}|{{ g }}"
+  environment:
+    g: GLOBAL
+  filesystem:
+    p.liquid: "{{ g }}"
+  expected: "GLOBAL|GLOBAL"
+  error_mode: [strict2, strict]
+  complexity: 360
+  hint: |
+    In Liquid, static_environments (host-supplied globals such as shop/settings
+    or liquid-spec's environment hash) remain visible inside {% render %}
+    isolated scopes.
+
+- name: render_hides_outer_assigns_unless_passed_explicitly
+  template: "{% assign x = 'OUTER' %}{% render 'p' %}|{% render 'p', x: x %}|{{ x }}"
+  filesystem:
+    p.liquid: "{{ x }}"
+  expected: "|OUTER|OUTER"
+  error_mode: [strict2, strict]
+  complexity: 360
+  hint: |
+    Unlike static_environments, variables bound via {% assign %} in the outer
+    template are hidden inside {% render 'p' %} unless passed explicitly as
+    keyword arguments.
+
+# ============================================================================
+# Filter keyword arguments (trailing key: value hash syntax)
+# ============================================================================
+- name: filter_keyword_args_unknown_filter_passthrough
+  template: "{{ 'orders' | unknown_kw_filter: count: 0, locale: 'fr' }}"
+  expected: "orders"
+  error_mode: [strict2, strict]
+  complexity: 410
+  hint: |
+    Liquid parses trailing key: value pairs in filter invocations (collecting
+    them into a trailing Hash argument). Unknown filters pass their input
+    through unchanged when strict_filters is false.
+
+- name: filter_keyword_arg_with_hyphenated_key_passthrough
+  template: "{{ 'ok' | unknown_kw_filter: data-id: 42 }}"
+  expected: "ok"
+  error_mode: [strict2, strict]
+  complexity: 420
+  hint: |
+    Filter keyword argument keys may contain hyphens (e.g. data-id: 42).
+
+# ============================================================================
+# Drop error inline reporting & direct drop to_s output
+# ============================================================================
+- name: drop_error_repeated_inline_renders_both_errors
+  template: "{{ bad.fail }}|{{ bad.fail }}"
+  environment:
+    bad:
+      instantiate:ErrorDrop: {}
+  errors:
+    output:
+      - Liquid error
+      - "|"
+  complexity: 430
+  error_mode: lax
+  render_errors: true
+  features: [drops, inline_errors]
+  hint: |
+    When render_errors is true, each failing drop property output must render
+    its inline Liquid error independently rather than silently swallowing errors
+    to an empty string.
+
+- name: drop_opaque_direct_output_uses_to_s
+  template: "{{ obj }}"
+  environment:
+    obj:
+      instantiate:OpaqueDrop: {}
+  expected: "opaque"
+  complexity: 380
+  error_mode: [strict2, strict]
+  features: [drops]
+  hint: |
+    Direct output of a Liquid drop ({{ obj }}) invokes its to_s representation
+    ("opaque" for OpaqueDrop), never an empty string.

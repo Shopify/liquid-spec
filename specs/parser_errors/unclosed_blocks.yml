@@ -1,0 +1,80 @@
+---
+# Every block tag opened at end of template must raise a parse error in strict2.
+# Several implementations accidentally accept the unclosed block at EOF.
+
+- name: unclosed_if_with_else_never_closed
+  template: "{% if items contains -1 %}yes{% else %}no"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'if' tag was never closed"
+  complexity: 500
+  hint: |
+    An `if` tag must be closed by `endif` before EOF, even when an `else`
+    branch was parsed. The error names the unclosed `if` tag.
+
+- name: unclosed_unless_with_else_never_closed
+  template: "{% unless true %}a{% else %}b"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'unless' tag was never closed"
+  complexity: 500
+  hint: |
+    An `unless` tag with an `else` branch still requires `endunless` before
+    EOF. Raise a parse error naming `unless`.
+
+- name: unclosed_for_containing_nested_tablerow_never_closed
+  template: "{% for i in (0..1) limit: 1 %}{% tablerow a in b %}{{ a }}{% endtablerow %}{{ i }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'for' tag was never closed"
+  complexity: 500
+  hint: |
+    Closing an inner `tablerow` does not close the outer `for` loop. EOF with
+    the `for` block still open must raise `'for' tag was never closed`.
+
+- name: unclosed_capture_never_closed
+  template: "{% capture c %}abc"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'capture' tag was never closed"
+  complexity: 500
+  hint: |
+    `capture` must be closed with `endcapture`; reaching EOF raises a parse
+    error naming the unclosed `capture` tag.
+
+- name: unclosed_tablerow_never_closed
+  template: "{% tablerow i in (1..2) %}x"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'tablerow' tag was never closed"
+  complexity: 500
+  hint: |
+    `tablerow` must be closed with `endtablerow`; reaching EOF raises a parse
+    error naming the unclosed `tablerow` tag.
+
+- name: unclosed_case_never_closed
+  template: "{% case x %}{% when 1 %}a"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'case' tag was never closed"
+  complexity: 500
+  hint: |
+    A `case` block with a `when` arm still requires `endcase` before EOF.
+    Raise a parse error naming the unclosed `case` tag.
+
+- name: unclosed_ifchanged_never_closed
+  template: "{% ifchanged %}a"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - "'ifchanged' tag was never closed"
+  complexity: 500
+  hint: |
+    `ifchanged` must be closed with `endifchanged`; reaching EOF raises a
+    parse error naming the unclosed `ifchanged` tag.

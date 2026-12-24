@@ -44,6 +44,7 @@ VALID_FEATURES = %w[
   shopify_error_format
   shopify_includes
   ruby_drops
+  to_liquid_call_count
   drop_class_output
   template_factory
   binary_data
@@ -53,6 +54,7 @@ VALID_FEATURES = %w[
   shopify_resource_limits
   range_resource_limits
   activesupport
+  adversarial
 ].freeze
 
 VALID_ERROR_MODES = %w[strict strict2 lax warn].freeze

@@ -94,6 +94,13 @@ module Liquid
             recommendation: :unnecessary,
             note: "Ruby implementation detail. Tests internal drop mechanics.",
           },
+          to_liquid_call_count: {
+            description: "Tests asserting Ruby's exact to_liquid invocation count",
+            recommendation: :unnecessary,
+            note: "Ruby implementation detail. Ruby liquifies a value in find_variable and " \
+              "again in filter invoke; engines that liquify once (or lower filters like " \
+              "`default` to bytecode) legitimately observe a different count.",
+          },
           drop_class_output: {
             description: "Tests expecting drop class name in output (Liquid::Drop)",
             recommendation: :unnecessary,
@@ -133,6 +140,11 @@ module Liquid
             description: "Post-5.13 range iteration resource-limit accounting",
             recommendation: :optional,
             note: "Requires the range iteration accounting introduced after Liquid 5.13. Keep it disabled until that behavior is implemented.",
+          },
+          adversarial: {
+            description: "Adversarial, extreme nesting/chain, DoS boundary, and pathological stress specs",
+            recommendation: :optional,
+            note: "Tests extreme nesting depth limits (100/101-deep blocks, 1000-deep comments), massive boolean chains, integer-overflow range slices, and pathological parser edge cases. Opt out to keep the core ramp focused on standard Liquid semantics.",
           },
         }.freeze
 

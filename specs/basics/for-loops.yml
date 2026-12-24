@@ -194,3 +194,18 @@ specs:
   hint: |
     include shares context. The partial's inner loop can access the
     outer loop's forloop via parentloop.
+
+- name: for_descending_range_triggers_else
+  template: "{% for i in (5..1) %}{{ i }}{% else %}NONE{% endfor %}"
+  expected: "NONE"
+  complexity: 336
+  hint: |
+    A range where start > end is empty and executes the for-loop's else branch.
+
+- name: for_negative_range_with_continue_and_break
+  template: "{% for i in (-3..3) %}{% if i == 0 %}{% continue %}{% endif %}{% if i == 2 %}{% break %}{% endif %}{{ i }},{% endfor %}"
+  expected: "-3,-2,-1,1,"
+  complexity: 337
+  hint: |
+    Ranges support negative bounds; continue skips to the next iteration and
+    break exits the loop immediately.

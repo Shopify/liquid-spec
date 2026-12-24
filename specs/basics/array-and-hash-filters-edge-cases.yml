@@ -1,0 +1,316 @@
+---
+_metadata:
+  hint: |
+    Deep edge-case coverage for Liquid array and hash filters: where, reject,
+    find, find_index, has, map, compact, concat, uniq, sort, sort_natural,
+    reverse, first, last, size, and sum.
+
+specs:
+- name: where_truthy_vs_explicit_false_and_nil_target
+  template: "{{ items | where: 'a' | map: 'id' | join: ',' }}|{{ items | where: 'a', false | map: 'id' | join: ',' }}|{{ items | where: 'a', nil | map: 'id' | join: ',' }}"
+  environment:
+    items:
+      - { id: 1, a: true }
+      - { id: 2, a: false }
+      - { id: 3, a: null }
+      - { id: 4, a: 0 }
+      - { id: 5, a: "" }
+  expected: "1,4,5|2|1,4,5"
+  complexity: 520
+  hint: |
+    QUIRK: `where` with 1 argument selects elements whose property is Liquid-
+    truthy (keeps `true`, `0`, `""`; drops `false` and `nil`). Passing explicit
+    `false` matches elements equal to `false`, while passing explicit `nil`
+    behaves identically to omitting the second argument (default `target = nil`).
+
+- name: where_on_single_hash_and_empty_array
+  template: "{{ h | where: 'k', 1 | size }}|{{ h | where: 'k', 2 | size }}|{{ empty_arr | where: 'k', 1 | size }}"
+  environment:
+    h: { k: 1 }
+    empty_arr: []
+  expected: "1|0|0"
+  complexity: 525
+  hint: |
+    When `where` receives a single Hash rather than an Array, it treats the
+    hash as a 1-element list and returns `[h]` if it matches or `[]` otherwise.
+
+- name: where_strict_equality_without_type_coercion
+  template: "{{ items | where: 'v', 1 | map: 'id' | join: ',' }}|{{ items | where: 'v', '1' | map: 'id' | join: ',' }}"
+  environment:
+    items:
+      - { id: 1, v: 1 }
+      - { id: 2, v: "1" }
+      - { id: 3, v: 1.0 }
+  expected: "1,3|2"
+  complexity: 530
+  hint: |
+    `where` compares values with Liquid `==`: integer `1` equals float `1.0`
+    but does NOT equal string `'1'`.
+
+- name: reject_truthy_vs_explicit_false_and_nil_target
+  template: "{{ items | reject: 'a' | map: 'id' | join: ',' }}|{{ items | reject: 'a', false | map: 'id' | join: ',' }}|{{ items | reject: 'a', nil | map: 'id' | join: ',' }}"
+  environment:
+    items:
+      - { id: 1, a: true }
+      - { id: 2, a: false }
+      - { id: 3, a: null }
+      - { id: 4, a: 0 }
+  expected: "2,3|1,3,4|2,3"
+  complexity: 520
+  hint: |
+    `reject` is the complement of `where`: 1-arg (or explicit `nil` 2nd arg)
+    rejects items whose property is truthy (keeping `false`, `nil`, and missing
+    properties); 2-arg with a non-nil target rejects items where property `==`
+    target.
+
+- name: reject_on_single_hash_and_empty_array
+  template: "{{ h | reject: 'k', 1 | size }}|{{ h | reject: 'k', 2 | size }}|{{ empty_arr | reject: 'k' | size }}"
+  environment:
+    h: { k: 1 }
+    empty_arr: []
+  expected: "0|1|0"
+  complexity: 525
+  hint: |
+    Like `where`, `reject` wraps a single Hash input as a 1-element list and
+    returns `[]` if rejected or `[h]` if kept.
+
+- name: find_first_matching_element_truthy_and_explicit_target
+  template: "{% assign a = items | find: 'active' %}{{ a.id }}|{% assign b = items | find: 'active', false %}{{ b.id }}|{% assign c = items | find: 'active', 99 %}[{{ c }}]"
+  environment:
+    items:
+      - { id: 1, active: false }
+      - { id: 2, active: true }
+      - { id: 3, active: true }
+  expected: "2|1|[]"
+  complexity: 520
+  hint: |
+    `find` returns the first matching element (or `nil` if none matches).
+    Without a target (or with `nil` target) it matches truthy property values;
+    with a non-nil target it matches `== target`.
+
+- name: find_index_returns_zero_based_index_or_nil
+  template: "[{{ items | find_index: 'name', 'a' }}]|[{{ items | find_index: 'name', 'c' }}]|[{{ items | find_index: 'name', 'missing' }}]|[{{ items | find_index: 'active' }}]"
+  environment:
+    items:
+      - { name: "a", active: false }
+      - { name: "b", active: null }
+      - { name: "c", active: true }
+  expected: "[0]|[2]|[]|[2]"
+  complexity: 520
+  hint: |
+    `find_index` returns the 0-based integer index of the first matching
+    element (`0` for the first item, not falsy/empty) and `nil` (rendering
+    empty) when no element matches.
+
+- name: find_and_find_index_with_nil_target_match_truthy
+  template: "{% assign r = items | find: 'a', nil %}{{ r.id }}|{{ items | find_index: 'a', nil }}|{{ items | has: 'a', nil }}"
+  environment:
+    items:
+      - { id: 1, a: null }
+      - { id: 2, a: false }
+      - { id: 3, a: true }
+  expected: "3|2|true"
+  complexity: 535
+  hint: |
+    Consistent with `where`/`reject`, passing explicit `nil` as the target
+    value to `find`, `find_index`, or `has` selects truthy property values
+    rather than matching `nil`.
+
+- name: has_returns_boolean_for_truthy_and_exact_target
+  template: "{{ items | has: 'active' }}|{{ items | has: 'active', false }}|{{ items | has: 'active', 'yes' }}|{{ empty_arr | has: 'active' }}"
+  environment:
+    items:
+      - { id: 1, active: true }
+      - { id: 2, active: false }
+    empty_arr: []
+  expected: "true|true|false|false"
+  complexity: 515
+  hint: |
+    `has` returns a boolean (`true` or `false`) indicating whether at least one
+    element satisfies the property predicate (1-arg truthiness or 2-arg `==`).
+
+- name: map_extracts_property_flattens_nested_arrays_and_wraps_hash
+  template: "{{ nested | map: 'x' | join: ',' }}|{{ single | map: 'a' | join: ',' }}"
+  environment:
+    nested:
+      - [{ x: 1 }, { x: 2 }]
+      - [{ x: 3 }]
+    single: { a: 42 }
+  expected: "1,2,3|42"
+  complexity: 510
+  hint: |
+    `map` flattens nested arrays before extracting the named property and
+    treats a single Hash input as a 1-element array (`[single]`).
+
+- name: map_preserves_nil_slots_for_missing_properties
+  template: "{{ items | map: 'k' | size }}|{{ items | map: 'k' | compact | size }}"
+  environment:
+    items:
+      - { k: 1 }
+      - { other: 2 }
+      - { k: null }
+      - { k: false }
+  expected: "4|2"
+  complexity: 495
+  hint: |
+    `map` emits `nil` for items lacking the requested property, keeping the
+    resulting array length equal to the input length; `compact` then drops only
+    the `nil` entries while retaining `false`.
+
+- name: compact_drops_only_nil_and_supports_property_argument
+  template: "{{ arr | compact | join: ',' }}|{{ items | compact: 'v' | map: 'id' | join: ',' }}"
+  environment:
+    arr: [null, false, "", 0, 1, null]
+    items:
+      - { id: 1, v: null }
+      - { id: 2, v: false }
+      - { id: 3, v: 0 }
+      - { id: 4 }
+  expected: "false,,0,1|2,3"
+  complexity: 510
+  hint: |
+    `compact` removes only `nil` elements (preserving `false`, `""`, and `0`).
+    With a property argument (`compact: 'v'`), it removes hashes whose property
+    is `nil` or missing while keeping hashes where the property is `false` or `0`.
+
+- name: concat_preserves_duplicates_and_nils
+  template: "{{ a | concat: b | size }}|{{ a | concat: b | join: ',' }}"
+  environment:
+    a: [1, null, 2]
+    b: [2, null, 3]
+  expected: "6|1,,2,2,,3"
+  complexity: 450
+  hint: |
+    `concat` appends the second array to the first without deduplicating or
+    compacting `nil` values.
+
+- name: concat_rejects_non_array_argument
+  template: "{{ arr | concat: 5 }}"
+  environment:
+    arr: [1, 2]
+  error_mode: [strict2, strict]
+  errors:
+    render_error:
+      - concat filter requires an array argument
+  complexity: 500
+  hint: |
+    `concat` requires its argument to be an Array and raises an `ArgumentError`
+    (`concat filter requires an array argument`) when given a scalar.
+
+- name: uniq_preserves_first_seen_order_types_and_supports_property
+  template: "{{ arr | uniq | size }}|{{ arr | uniq | join: ',' }}|{{ items | uniq: 'k' | map: 'id' | join: ',' }}"
+  environment:
+    arr: [1, "1", 1, null, null, false]
+    items:
+      - { id: 1, k: "a" }
+      - { id: 2, k: "b" }
+      - { id: 3, k: "a" }
+  expected: "4|1,1,,false|1,2"
+  complexity: 515
+  hint: |
+    `uniq` preserves first-seen order and distinguishes types (`1` and `'1'`
+    are distinct; duplicate `nil`s collapse to one). `uniq: 'k'` deduplicates
+    hashes by the value of key `'k'`, keeping the first element for each key.
+
+- name: sort_and_sort_natural_case_sensitivity
+  template: "{{ arr | sort | join: ',' }}|{{ arr | sort_natural | join: ',' }}"
+  environment:
+    arr: ["delta", "Alpha", "charlie", "Bravo"]
+  expected: "Alpha,Bravo,charlie,delta|Alpha,Bravo,charlie,delta"
+  complexity: 470
+  hint: |
+    `sort` compares strings by ASCII/codepoint order (`'Z' < 'a'`), while
+    `sort_natural` compares case-insensitively.
+
+- name: sort_vs_sort_natural_uppercase_after_lowercase
+  template: "{{ arr | sort | join: ',' }}|{{ arr | sort_natural | join: ',' }}"
+  environment:
+    arr: ["b", "A", "d", "C"]
+  expected: "A,C,b,d|A,b,C,d"
+  complexity: 485
+  hint: |
+    In ASCII `sort`, all uppercase letters precede lowercase (`A,C,b,d`). In
+    `sort_natural`, comparison is case-insensitive (`A,b,C,d`).
+
+- name: sort_property_places_nil_and_missing_values_at_end
+  template: "{{ items | sort: 'n' | map: 'id' | join: ',' }}|{{ items2 | sort_natural: 'k' | map: 'id' | join: ',' }}"
+  environment:
+    items:
+      - { id: 1, n: 3 }
+      - { id: 2, n: null }
+      - { id: 3, n: 1 }
+      - { id: 4 }
+    items2:
+      - { id: 1, k: "b" }
+      - { id: 2, k: null }
+      - { id: 3, k: "A" }
+  expected: "3,1,2,4|3,1,2"
+  complexity: 525
+  hint: |
+    Both `sort: 'prop'` and `sort_natural: 'prop'` partition elements whose
+    property is `nil` or missing after all non-nil sorted elements instead of
+    raising a comparison error.
+
+- name: reverse_first_last_on_arrays_strings_and_empty
+  template: "{{ arr | reverse | join: ',' }}|{{ arr | first }}|{{ arr | last }}|{{ 'abc' | first }}|{{ 'abc' | last }}|[{{ empty_arr | first }}]|[{{ empty_arr | last }}]"
+  environment:
+    arr: [1, 2, 3]
+    empty_arr: []
+  expected: "3,2,1|1|3|a|c|[]|[]"
+  complexity: 440
+  hint: |
+    `reverse` reverses array elements; `first` and `last` work on both arrays
+    and strings (`'abc' | first` -> `'a'`, `'abc' | last` -> `'c'`) and return
+    nil/empty on empty arrays.
+
+- name: size_and_first_on_nil_booleans_and_hashes
+  template: "{{ nil | size }}|{{ true | size }}|{{ false | size }}|{{ h | size }}|{{ h | first | join: ':' }}"
+  environment:
+    h: { a: 1, b: 2 }
+  expected: "0|0|0|2|a:1"
+  complexity: 480
+  hint: |
+    `size` returns `0` for `nil` and booleans (`true`/`false`), and key count
+    for hashes. `first` on a hash returns the first `[key, value]` pair as a
+    2-element array.
+
+- name: sum_empty_bigdecimal_strings_and_property
+  template: "{{ empty_arr | sum }}|{{ flts | sum }}|{{ strs | sum }}|{{ items | sum: 'p' }}"
+  environment:
+    empty_arr: []
+    flts: [0.1, 0.2]
+    strs: ["1.5", "2.5", "bad"]
+    items:
+      - { p: 10 }
+      - { p: null }
+      - { p: "2.5" }
+      - {}
+  expected: "0|0.3|4.0|12.5"
+  complexity: 550
+  hint: |
+    `sum` returns `0` for an empty array, uses exact decimal arithmetic for
+    floats (`[0.1, 0.2]` -> `0.3`), coerces numeric strings (`"bad"` -> `0`),
+    and with `sum: 'p'` sums the named property across hashes treating `nil` or
+    missing values as `0`.
+
+- name: sum_negative_and_large_integers
+  template: "{{ ints | sum }}|{{ bigs | sum }}"
+  environment:
+    ints: [-10, 4, -2]
+    bigs: [9007199254740993, 2, -1]
+  expected: "-8|9007199254740994"
+  complexity: 580
+  hint: |
+    `sum` preserves exact integer precision above `2^53` without losing low
+    bits to IEEE-754 float64 rounding.
+
+- name: string_keyed_where_sort_uniq_has_ruby_substring_semantics
+  template: "{{ words | where: 'en' | size }}|{{ words | sort: 'o' | first }}|{{ words | uniq: 'o' | size }}|{{ words | has: 'zz' }}"
+  environment:
+    words: ["linen", "wool", "cotton", "denim"]
+  expected: "2|wool|2|false"
+  complexity: 585
+  hint: |
+    In Ruby Liquid, indexing a string by a key checks substring containment
+    (`str[key]` returns `key` if present else `nil`), driving keyed array
+    filters `where`, `sort`, `uniq`, and `has` on arrays of strings.
