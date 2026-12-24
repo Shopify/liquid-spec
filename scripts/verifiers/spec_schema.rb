@@ -44,6 +44,7 @@ VALID_FEATURES = %w[
   shopify_error_format
   shopify_includes
   ruby_drops
+  to_liquid_call_count
   drop_class_output
   template_factory
   binary_data
