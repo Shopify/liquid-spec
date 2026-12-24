@@ -1,0 +1,46 @@
+---
+# Strict2 parse-error specs for keyword-only 'with'/'for' clauses in include/render
+# and malformed keyword filter arguments (discovered from real theme templates).
+
+- name: strict2_include_with_kwarg_only_rejected
+  template: "{% include 'card' with title: 'hi', count: 2 %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string but found colon
+  complexity: 530
+  hint: |
+    While lax mode accepts {% include 'card' with title: 'hi' %} (used in older
+    themes), strict2 requires a variable expression after 'with' before any
+    comma-separated keyword arguments.
+
+- name: strict2_render_with_kwarg_only_rejected
+  template: "{% render 'card' with title: 'hi' %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string but found colon
+  complexity: 530
+  hint: |
+    strict2 rejects a bare keyword argument immediately after 'with' in render.
+
+- name: strict2_include_for_kwarg_only_rejected
+  template: "{% include 'card' for title: 'hi' %}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - Expected end_of_string but found colon
+  complexity: 530
+  hint: |
+    strict2 rejects a bare keyword argument immediately after 'for' in include.
+
+- name: strict2_filter_missing_keyword_value_rejected
+  template: "{{ x | default: key: }}"
+  error_mode: strict2
+  errors:
+    parse_error:
+      - is not a valid expression
+  complexity: 530
+  hint: |
+    A filter keyword argument with a colon and no value expression must fail
+    parsing in strict2 mode.
