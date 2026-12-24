@@ -325,7 +325,7 @@ out of regular runs.
 
 | Suite | Tests | Description |
 |-------|-------|-------------|
-| **basics** | 1,202 | Essential Liquid features - start here! Ordered by complexity with implementation hints |
+| **basics** | 1,207 | Essential Liquid features - start here! Ordered by complexity with implementation hints |
 | **liquid_ruby** | 2,106 | Core Liquid specs from [Shopify/liquid](https://github.com/Shopify/liquid) integration tests |
 | **liquid_ruby_lax** | 121 | Lax-mode reference behavior |
 | **parser_errors** | 1,966 | Strict parser error compatibility and mutation matrices |

@@ -145,6 +145,25 @@ specs:
     inputs with fewer or equal words than the limit return the original string
     unchanged.
 
+- name: truncatewords_preserves_whitespace_when_within_limit
+  template: "{{ '  trim me  ' | truncatewords: 3 }}"
+  expected: "  trim me  "
+  complexity: 486
+  hint: |
+    When the input contains fewer words than the limit, `truncatewords`
+    returns the original string verbatim without stripping or collapsing
+    leading or trailing whitespace.
+
+- name: truncatewords_exact_limit_with_trailing_whitespace_truncates
+  template: "{{ '  leading and trailing  ' | truncatewords: 3, '!' }}|{{ '  leading and trailing' | truncatewords: 3, '!' }}"
+  expected: "leading and trailing!|  leading and trailing"
+  complexity: 487
+  hint: |
+    Ruby Liquid's `split(/\s+/, limit + 1)` yields a trailing empty segment
+    when trailing whitespace follows the Nth word, triggering truncation and
+    joining words with single spaces plus the ellipsis; without trailing
+    whitespace at exact limit N, the original string is returned unchanged.
+
 - name: strip_html_removes_script_style_comments_and_multiline_tags
   template: "{{ s | strip_html }}"
   environment:
