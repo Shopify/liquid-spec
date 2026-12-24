@@ -303,3 +303,14 @@ specs:
   hint: |
     `sum` preserves exact integer precision above `2^53` without losing low
     bits to IEEE-754 float64 rounding.
+
+- name: string_keyed_where_sort_uniq_has_ruby_substring_semantics
+  template: "{{ words | where: 'en' | size }}|{{ words | sort: 'o' | first }}|{{ words | uniq: 'o' | size }}|{{ words | has: 'zz' }}"
+  environment:
+    words: ["linen", "wool", "cotton", "denim"]
+  expected: "2|wool|2|false"
+  complexity: 585
+  hint: |
+    In Ruby Liquid, indexing a string by a key checks substring containment
+    (`str[key]` returns `key` if present else `nil`), driving keyed array
+    filters `where`, `sort`, `uniq`, and `has` on arrays of strings.
