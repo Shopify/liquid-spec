@@ -74,6 +74,7 @@ module LiquidSpec
     shopify_error_format: "Shopify-specific error message formatting",
     shopify_includes: "Shopify-specific include/render behavior",
     ruby_drops: "Tests requiring Ruby drop objects with specific behavior",
+    to_liquid_call_count: "Tests asserting Ruby's exact to_liquid invocation count",
     drop_class_output: "Tests expecting Ruby Drop class-name output",
     template_factory: "Tests using custom template factories for partial lookup",
     binary_data: "Tests with binary/non-UTF8 data",
