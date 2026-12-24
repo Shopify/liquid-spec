@@ -1,0 +1,270 @@
+---
+# Edge cases for numeric arithmetic, BigInt normalization, rounding, exact
+# integer-vs-float comparison, float formatting, string whitespace/blank/parsing,
+# and UTF-8 string filters. Every case is validated verbatim against reference
+# Shopify/liquid and catches real bugs/panics in compiled and native VMs.
+
+specs:
+# --- Integer / BigInt floor division & modulo ---
+- name: divided_by_negative_integer_floors_toward_neg_infinity
+  template: "{{ -7 | divided_by: 2 }}|{{ 7 | divided_by: -2 }}|{{ -7 | divided_by: -2 }}"
+  expected: "-4|-4|3"
+  complexity: 260
+  hint: |
+    Integer division in Liquid follows Ruby's Integer#/, which floors toward
+    negative infinity rather than truncating toward zero. Thus -7 / 2 == -4 and
+    7 / -2 == -4 (whereas truncating division yields -3).
+
+- name: divided_by_negative_bigint_floors_toward_neg_infinity
+  template: "{{ -10000000000000000001 | divided_by: 2 }}|{{ 10000000000000000001 | divided_by: -2 }}"
+  expected: "-5000000000000000001|-5000000000000000001"
+  complexity: 540
+  hint: |
+    BigInt division must also use floor division toward negative infinity,
+    matching Fixnum division. Truncating BigInt division gives -5000000000000000000.
+
+- name: modulo_negative_bigint_matches_divisor_sign
+  template: "{{ -10000000000000000001 | modulo: 2 }}|{{ 10000000000000000001 | modulo: -2 }}"
+  expected: "1|-1"
+  complexity: 540
+  hint: |
+    Liquid modulo follows Ruby's floored remainder, so the non-zero result always
+    has the sign of the divisor for both small integers and BigInts.
+
+- name: modulo_small_integer_by_opposite_sign_bigint
+  template: "{{ -1 | modulo: 10000000000000000000 }}|{{ 1 | modulo: -10000000000000000000 }}"
+  expected: "9999999999999999999|-9999999999999999999"
+  complexity: 545
+  hint: |
+    When dividing a small integer by a BigInt of opposite sign, `a % b` is
+    `a + b`, not `a`. Do not short-circuit small % bigint to `a` without
+    adjusting for opposite signs.
+
+- name: divided_by_bigint_reduced_to_zero_raises_error
+  template: "{% assign z = 10000000000000000000 | minus: 10000000000000000000 %}{{ 1 | divided_by: z }}"
+  render_errors: true
+  expected: "Liquid error (line 1): divided by 0"
+  complexity: 550
+  hint: |
+    A BigInt arithmetic operation whose result equals 0 must still be detected as
+    zero by divided_by and produce a Liquid error rather than panicking or
+    bypassing the zero check.
+
+- name: modulo_bigint_reduced_to_zero_raises_error
+  template: "{% assign z = 10000000000000000000 | minus: 10000000000000000000 %}{{ 1 | modulo: z }}|{{ 10000000000000000000 | modulo: z }}"
+  render_errors: true
+  expected: "Liquid error (line 1): divided by 0|Liquid error (line 1): divided by 0"
+  complexity: 550
+  hint: |
+    A BigInt reduced to 0 by subtraction or multiplication must raise the same
+    "divided by 0" Liquid error in modulo as literal 0, for both small and BigInt
+    dividends.
+
+- name: bigint_reduced_to_small_integer_compares_and_indexes_equally
+  template: >-
+    {% assign a = 10000000000000000000 | minus: 9999999999999999995 -%}
+    {% assign i = 10000000000000000000 | minus: 9999999999999999999 -%}
+    {% if a == 5 %}EQ{% else %}NEQ{% endif %}|
+    {%- if a < 10 %}LT{% else %}NLT{% endif %}|
+    {{- a | at_least: 10 }}|
+    {{- a | at_most: 10 }}|
+    {%- case a %}{% when 5 %}CASE{% else %}NO{% endcase %}|
+    {{- arr[i] }}
+  environment:
+    arr: ["zero", "one"]
+  expected: "EQ|LT|10|5|CASE|one"
+  complexity: 555
+  hint: |
+    BigInt arithmetic that yields a value in Fixnum range must compare equal to,
+    order identically with, and index arrays identically to a small integer of the
+    same mathematical value.
+
+- name: bigint_arithmetic_past_i64_max
+  template: "{{ 9223372036854775807 | plus: 1 }}|{{ -9223372036854775808 | divided_by: -1 }}|{{ -9223372036854775808 | abs }}"
+  expected: "9223372036854775808|9223372036854775808|9223372036854775808"
+  complexity: 540
+  hint: |
+    Integer arithmetic promotes cleanly past signed 64-bit bounds without overflow
+    or panicking on i64::MIN / -1 or i64::MIN.abs().
+
+# --- Float division, exact decimal math, negative zero & formatting ---
+- name: divided_by_float_zero_yields_ieee_specials
+  template: "{{ 1.0 | divided_by: 0.0 }}|{{ -1.0 | divided_by: 0.0 }}|{{ 0.0 | divided_by: 0.0 }}"
+  expected: "Infinity|-Infinity|NaN"
+  complexity: 320
+  hint: |
+    Floating-point division by 0.0 follows IEEE 754 (matching Ruby Float#/):
+    positive / 0.0 is Infinity, negative / 0.0 is -Infinity, and 0.0 / 0.0 is NaN.
+
+- name: decimal_arithmetic_avoids_binary_float_drift
+  template: "{{ 0.1 | plus: 0.2 }}|{{ 1.1 | minus: 0.9 }}|{{ 1 | divided_by: 0.3 }}|{{ 1 | divided_by: 0.6666666666666666 }}"
+  expected: "0.3|0.2|3.3333333333333335|1.5000000000000002"
+  complexity: 360
+  hint: |
+    Liquid's math filters compute float operations through BigDecimal and convert
+    back to Float, so 0.1 + 0.2 renders as "0.3" (not "0.30000000000000004") and
+    1.1 - 0.9 renders as "0.2".
+
+- name: float_negative_zero_preservation_and_equality
+  template: "{% assign nz = -0.0 %}{{ nz }}|{{ nz | times: 1 }}|{{ 0.0 | times: -1.0 }}|{% if nz == 0 %}EQ{% else %}NEQ{% endif %}"
+  expected: "-0.0|-0.0|-0.0|EQ"
+  complexity: 350
+  hint: |
+    Ruby preserves the sign of -0.0 when formatting ("-0.0") and multiplying by
+    signed numbers, while -0.0 == 0 is true.
+
+- name: float_formatting_scientific_notation_thresholds
+  template: "{{ a }}|{{ b }}|{{ c }}|{{ d }}"
+  environment:
+    a: 0.0001
+    b: 0.00001
+    c: 100000000000000.0
+    d: 1000000000000000.0
+  expected: "0.0001|1.0e-05|100000000000000.0|1.0e+15"
+  complexity: 360
+  hint: |
+    Ruby's Float#to_s switches to scientific notation below 1e-4 (with at least
+    two exponent digits, e.g. 1.0e-05) and at 1e15 and above (1.0e+15).
+
+# --- Rounding edge cases ---
+- name: round_decimal_midpoints_and_negative_half_away_from_zero
+  template: "{{ 2.675 | round: 2 }}|{{ 1.25 | round: 1 }}|{{ -1.5 | round }}|{{ -2.5 | round }}"
+  expected: "2.68|1.3|-2|-3"
+  complexity: 340
+  hint: |
+    Liquid rounds in decimal with half-away-from-zero semantics (Ruby's default).
+    Binary f64::round produces 2.67 for 2.675 rounded to 2 places, and
+    half-to-even produces 1.2 for 1.25 and -2 for -2.5.
+
+- name: round_integer_negative_places_large_values
+  template: "{{ 12345678901 | round: -10 }}|{{ 100000000000000000000 | round: -20 }}|{{ -10000000000000000000 | round: -1 }}|{{ 1234567890123456789012345 | round: -1 }}"
+  expected: "10000000000|100000000000000000000|-10000000000000000000|1234567890123456789012350"
+  complexity: 560
+  hint: |
+    Negative precision rounding on integers must work for powers of 10 beyond
+    u32::MAX (e.g. -10, -20) and for negative/large BigInts without overflowing
+    u32::pow, isize::MIN.abs(), or truncating through i64/f64.
+
+- name: round_large_float_returns_bigint
+  template: "{{ x | round }}|{{ y | round: -5 }}"
+  environment:
+    x: 1.0e+20
+    y: -1.0e+20
+  expected: "100000000000000000000|-100000000000000000000"
+  complexity: 560
+  hint: |
+    Rounding a finite float whose magnitude exceeds i64::MAX to 0 or negative
+    decimal places returns the exact BigInt rather than overflowing or panicking.
+
+# --- Exact integer vs float comparison & NaN ---
+- name: integer_and_float_compare_exactly_above_2_to_53
+  template: >-
+    {% if 9007199254740993 == 9007199254740992.0 %}EQ{% else %}NEQ{% endif %}|
+    {%- if 9007199254740992.0 == 9007199254740993 %}EQ{% else %}NEQ{% endif %}|
+    {%- if 9007199254740993 > 9007199254740992.0 %}GT{% else %}NGT{% endif %}|
+    {%- case 9007199254740993 %}{% when 9007199254740992.0 %}MATCH{% else %}NO{% endcase %}|
+    {{- 9007199254740993 | at_most: 9007199254740992.0 }}
+  expected: "NEQ|NEQ|GT|NO|9.007199254740992e+15"
+  complexity: 550
+  hint: |
+    Integers and floats must be compared by exact mathematical value, not by
+    casting the integer to f64. Above 2^53 (9007199254740992), casting i64 to f64
+    loses precision and wrongly treats 9007199254740993 as equal to 9007199254740992.0.
+
+- name: bigint_and_float_compare_exactly_above_2_to_63
+  template: "{% if 9223372036854775809 == 9223372036854775808.0 %}EQ{% else %}NEQ{% endif %}|{% if 9223372036854775808.0 == 9223372036854775809 %}EQ{% else %}NEQ{% endif %}"
+  expected: "NEQ|NEQ"
+  complexity: 555
+  hint: |
+    BigInt-to-Float comparisons must compare exact values in both operand orders
+    rather than rounding the BigInt to f64.
+
+- name: nan_comparisons_are_unordered
+  template: "{% assign n = 0.0 | divided_by: 0.0 %}{% if n == n %}EQ{% else %}NEQ{% endif %}|{% if n != n %}NE{% else %}NNE{% endif %}"
+  expected: "NEQ|NE"
+  complexity: 350
+  hint: |
+    NaN is never equal to itself (n == n is false, n != n is true).
+
+# --- Whitespace, blank, number parsing, and UTF-8 string filters ---
+- name: strip_handles_ascii_controls_including_nul_and_preserves_nbsp
+  template: "[{{ s | strip }}]|[{{ s | lstrip }}]|[{{ s | rstrip }}]"
+  environment:
+    s: "\u0000\u000b\u000c hi \u00a0\u0000"
+  expected: "[hi \u00a0]|[hi \u00a0\u0000]|[\u0000\u000b\u000c hi \u00a0]"
+  complexity: 360
+  hint: |
+    Ruby's String#strip/lstrip/rstrip strips ASCII whitespace (space, \t, \n, \r,
+    \v, \f) AND NUL (\0), and does NOT strip Unicode non-breaking space (U+00A0).
+- name: blank_rejects_nul_and_accepts_ascii_vertical_tab_and_form_feed
+  template: "{% if nul == blank %}B{% else %}NB{% endif %}|{% if vt == blank %}B{% else %}NB{% endif %}|{% if ff == blank %}B{% else %}NB{% endif %}"
+  environment:
+    nul: "\u0000"
+    vt: "\u000b"
+    ff: "\u000c"
+  expected: "NB|B|B"
+  complexity: 360
+  hint: |
+    Unlike String#strip (which strips NUL), `blank` treats NUL (\0) as non-blank
+    while treating vertical tab (\v, 0x0b) and form feed (\f, 0x0c) as blank.
+    Note that Rust's u8::is_ascii_whitespace omits \v (0x0b).
+
+- name: case_filters_handle_unicode_characters
+  template: '{{ "é" | upcase }}|{{ "straße" | upcase }}|{{ "ÉCOLE" | capitalize }}|{{ "Σ" | downcase }}'
+  expected: "É|STRASSE|École|σ"
+  complexity: 300
+  hint: |
+    upcase, downcase, and capitalize must apply Unicode case mapping (matching
+    Ruby's String#upcase/downcase/capitalize) rather than ASCII-only transforms.
+    Note that Ruby has no final-sigma rule, so Σ always downcases to σ.
+- name: string_to_number_stops_at_non_ascii_digits_and_rejects_nbsp_prefix
+  template: '{{ "123²" | plus: 0 }}|{{ "123٣" | plus: 0 }}|{{ nbsp_int | plus: 0 }}|{{ nbsp_float | plus: 0 }}'
+  environment:
+    nbsp_int: "\u00a042"
+    nbsp_float: "\u00a01.5"
+  expected: "123|123|0|0"
+  complexity: 380
+  hint: |
+    String-to-number coercion only accepts ASCII whitespace prefixes and ASCII
+    digits 0-9. Non-ASCII Unicode numeric characters like '²' or '٣' terminate the
+    integer prefix (so "123²" becomes 123), and leading U+00A0 is not stripped
+    (so "\u00a042" and "\u00a01.5" coerce to 0).
+
+- name: escape_preserves_multibyte_utf8
+  template: '{{ "héllo & <wörld>" | escape }}|{{ "héllo wörld" | escape }}'
+  expected: "héllo &amp; &lt;wörld&gt;|héllo wörld"
+  complexity: 260
+  hint: |
+    HTML escaping only replaces ASCII & < > " ' and preserves all multi-byte UTF-8
+    characters intact on both clean and dirty inputs.
+
+- name: replace_empty_pattern_on_multibyte_utf8
+  template: '{{ "hé" | replace: "", "-" }}|{{ "hé" | replace_first: "", "-" }}|{{ "hé" | replace_last: "", "-" }}'
+  expected: "-h-é-|-hé|hé-"
+  complexity: 320
+  hint: |
+    An empty search pattern matches at every character boundary (not byte boundary)
+    in UTF-8 strings: replace inserts at all boundaries, replace_first at the start,
+    and replace_last at the end.
+
+- name: strip_newlines_preserves_bare_cr_with_utf8
+  template: "{{ s | strip_newlines }}"
+  environment:
+    s: "hé\rllo\r\nwör\nld"
+  expected: "hé\rllowörld"
+  complexity: 280
+  hint: |
+    strip_newlines removes \r\n and \n (matching /\r?\n/), leaving bare \r and
+    multi-byte UTF-8 intact.
+
+- name: contains_coercion_with_numbers_and_false
+  template: '{% if "123" contains 2 %}Y{% else %}N{% endif %}|{% if "false" contains false %}Y{% else %}N{% endif %}|{% if arr contains "1" %}Y{% else %}N{% endif %}'
+  environment:
+    arr: [1, 2]
+  expected: "Y|N|N"
+  complexity: 260
+  hint: |
+    String#contains coerces truthy right-hand values with to_s ("123" contains 2 is
+    true) but returns false for falsy right-hand values ("false" contains false is
+    false). Array#contains tests element equality without string coercion
+    ([1, 2] contains "1" is false).
