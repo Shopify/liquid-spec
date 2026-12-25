@@ -17,14 +17,21 @@ module StrictModeCompatibilityVerifier
         .load_dsl(reference_adapter)
       adapter.ensure_setup!
 
+      all_specs = Liquid::Spec::SpecLoader.load_all
+      by_input = all_specs.group_by { |s| input_key(s) }
+
       offenders = []
       Liquid::Spec::TimeFreezer.freeze_spec_time do
-        Liquid::Spec::SpecLoader.load_all.each do |spec|
+        all_specs.each do |spec|
           next unless spec.error_modes.length == 1
           next unless [:strict, :strict2].include?(spec.error_mode)
 
+          other_mode = spec.error_mode == :strict ? :strict2 : :strict
+          next if divergent_counterpart?(by_input[input_key(spec)], spec, other_mode)
+
           strict2 = result_for(adapter, spec, :strict2)
           strict = result_for(adapter, spec, :strict)
+          next unless strict2.first == :pass && strict.first == :pass
           next unless strict2 == strict
 
           offenders << spec
@@ -45,6 +52,17 @@ module StrictModeCompatibilityVerifier
     end
 
     private
+
+    def input_key(spec)
+      [spec.template, spec.raw_environment, spec.raw_filesystem, spec.render_errors]
+    end
+
+    def divergent_counterpart?(peers, spec, other_mode)
+      peers.any? do |peer|
+        peer.error_modes.include?(other_mode) &&
+          (peer.expected != spec.expected || peer.errors != spec.errors)
+      end
+    end
 
     def result_for(adapter, spec, mode)
       result = adapter.run_single(spec.with_error_mode(mode))
