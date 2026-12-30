@@ -1,0 +1,25 @@
+{{ 'snowdevil.css' | asset_url | stylesheet_tag }}
+{%- style -%}
+  .hero-{{ section.id }} { padding-top: {{ section.settings.padding_top }}px; color: {{ settings.accent_color }}; }
+{%- endstyle -%}
+<div class="announcement">{{ section.settings.announcement | escape }}</div>
+<section class="hero hero-{{ section.id }}">
+  <h1>{{ section.settings.hero_heading | escape }}</h1>
+  <a href="{{ section.settings.hero_cta_url }}" class="btn">{{ section.settings.hero_cta_label | escape }}</a>
+</section>
+<ul class="perks">
+  {%- for block in section.blocks -%}
+    <li data-block-id="{{ block.id }}">{{ block.settings.title | escape }}</li>
+  {%- endfor -%}
+</ul>
+<section class="featured">
+  <h2>{{ section.settings.featured_collection.title | escape }}</h2>
+  <div class="product-grid">
+    {%- for product in section.settings.featured_collection.products -%}
+      {%- render 'product-card', product: product, show_vendor: settings.show_vendor -%}
+    {%- endfor -%}
+  </div>
+</section>
+{% schema %}
+{"name":"Home Featured","settings":[{"type":"range","id":"padding_top","default":32}]}
+{% endschema %}

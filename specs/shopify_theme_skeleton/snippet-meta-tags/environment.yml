@@ -1,0 +1,39 @@
+---
+shop:
+  id: 2001
+  name: Skeleton Store
+  domain: skeleton.myshopify.com
+  permanent_domain: skeleton.myshopify.com
+  url: https://skeleton.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  customer_accounts_enabled: false
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  search_url: "/search"
+  account_url: "/account"
+request:
+  path: "/"
+  host: skeleton.myshopify.com
+  origin: https://skeleton.myshopify.com
+  page_type: product
+settings: {}
+powered_by_link: <a target="_blank" rel="nofollow" href="https://www.shopify.com">Powered
+  by Shopify</a>
+page_title: Canvas Tote
+page_description: Heavyweight cotton tote bag.
+canonical_url: https://skeleton.myshopify.com/products/canvas-tote
+product:
+  selected_or_first_available_variant:
+    price: 2500
+cart:
+  currency:
+    iso_code: USD

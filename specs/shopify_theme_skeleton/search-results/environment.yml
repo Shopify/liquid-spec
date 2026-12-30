@@ -1,0 +1,49 @@
+---
+shop:
+  id: 2001
+  name: Skeleton Store
+  domain: skeleton.myshopify.com
+  permanent_domain: skeleton.myshopify.com
+  url: https://skeleton.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  customer_accounts_enabled: false
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  search_url: "/search"
+  account_url: "/account"
+request:
+  path: "/search"
+  host: skeleton.myshopify.com
+  origin: https://skeleton.myshopify.com
+  page_type: search
+settings: {}
+powered_by_link: <a target="_blank" rel="nofollow" href="https://www.shopify.com">Powered
+  by Shopify</a>
+current_page: 1
+search:
+  performed: true
+  terms: Tote
+  results_count: 2
+  results:
+  - object_type: product
+    title: Canvas Tote
+    url: "/products/canvas-tote"
+    price: 2500
+    featured_image:
+      src: https://cdn.shopify.com/s/files/1/0000/0001/files/canvas-tote.jpg
+      width: 800
+      height: 800
+      alt: Canvas Tote
+  - object_type: page
+    title: Tote Care Guide
+    url: "/pages/tote-care"
+    content: "<p>Machine wash cold.</p>"

@@ -1,0 +1,103 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: true
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: product
+request:
+  path: "/products/hydrogen-powder-158"
+  host: snowdevil.myshopify.com
+  page_type: product
+section:
+  id: main-product
+  settings: {}
+product:
+  id: 1
+  title: Hydrogen Powder 158
+  handle: hydrogen-powder-158
+  url: "/products/hydrogen-powder-158"
+  vendor: Snowdevil
+  type: Snowboard
+  description: "<p>Built for deep powder and crisp groomers: Hydrogen Powder 158.</p>"
+  price: 54900
+  price_min: 54900
+  price_max: 59900
+  compare_at_price: 69900
+  price_varies: true
+  available: true
+  has_only_default_variant: false
+  featured_image: &1
+    src: "/assets/hydrogen-158.jpg"
+    alt: Hydrogen Powder 158
+    width: 800
+    height: 800
+  images:
+  - *1
+  variants:
+  - &2
+    id: 101
+    title: 158cm / Medium
+    option1: 158cm
+    option2: Medium
+    price: 54900
+    compare_at_price: 69900
+    available: true
+    sku: HP-158-M
+    url: "/products/hydrogen-powder-158?variant=101"
+  - id: 102
+    title: 162cm / Stiff
+    option1: 162cm
+    option2: Stiff
+    price: 59900
+    compare_at_price: 69900
+    available: false
+    sku: HP-162-S
+    url: "/products/hydrogen-powder-158?variant=102"
+  selected_or_first_available_variant: *2
+  options_with_values:
+  - name: Length
+    position: 1
+    values:
+    - 158cm
+    - 162cm
+    selected_value: 158cm
+  - name: Flex
+    position: 2
+    values:
+    - Medium
+    - Stiff
+    selected_value: Medium
+  tags:
+  - winter
+  - snowboard
+  selling_plan_groups: []
+  requires_selling_plan: false
+  metafields:
+    specs:
+      terrain: Backcountry / Powder
+      flex_rating: 7

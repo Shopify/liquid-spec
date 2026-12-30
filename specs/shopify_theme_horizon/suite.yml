@@ -1,0 +1,21 @@
+---
+# Shopify Theme Horizon Specs
+# Real-world theme sections, blocks, and snippets from Shopify's Horizon theme
+
+name: "Shopify Theme Horizon"
+description: "Real-world Liquid sections and blocks from Shopify's Horizon theme"
+
+default: true
+
+hint: |
+  These specs exercise Shopify's Horizon theme sections, blocks, and snippets
+  ({% stylesheet %}, {% javascript %}, {% doc %}, {% schema %}, {% style %}, | t, | money).
+
+features:
+  - shopify_tags
+  - shopify_objects
+  - shopify_filters
+
+defaults:
+  render_errors: false
+  asset_url_base: "/assets/"

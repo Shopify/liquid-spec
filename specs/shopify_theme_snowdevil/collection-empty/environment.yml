@@ -1,0 +1,54 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: collection
+request:
+  path: "/collections/clearance"
+  host: snowdevil.myshopify.com
+  page_type: collection
+current_page: 1
+current_tags:
+- xxl
+collection:
+  id: 201
+  title: Clearance
+  handle: clearance
+  url: "/collections/clearance"
+  products_count: 0
+  default_sort_by: manual
+  sort_by: manual
+  sort_options:
+  - value: manual
+    name: Featured
+  - value: price-ascending
+    name: Price, low to high
+  - value: price-descending
+    name: Price, high to low
+  products: []

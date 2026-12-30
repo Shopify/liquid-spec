@@ -1,0 +1,203 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: index
+request:
+  path: "/"
+  host: snowdevil.myshopify.com
+  page_type: index
+section:
+  id: home-featured
+  settings:
+    announcement: Free shipping on orders over $150
+    hero_heading: Ride Deep Powder
+    hero_cta_label: Shop Snowboards
+    hero_cta_url: "/collections/snowboards"
+    featured_collection:
+      title: Winter 2024 Lineup
+      products:
+      - id: 1
+        title: Hydrogen Powder 158
+        handle: hydrogen-powder-158
+        url: "/products/hydrogen-powder-158"
+        vendor: Snowdevil
+        type: Snowboard
+        description: "<p>Built for deep powder and crisp groomers: Hydrogen Powder
+          158.</p>"
+        price: 54900
+        price_min: 54900
+        price_max: 59900
+        compare_at_price: 69900
+        price_varies: true
+        available: true
+        has_only_default_variant: true
+        featured_image: &1
+          src: "/assets/hydrogen-158.jpg"
+          alt: Hydrogen Powder 158
+          width: 800
+          height: 800
+        images:
+        - *1
+        variants:
+        - &2
+          id: 101
+          title: Default Title
+          option1: Default Title
+          price: 54900
+          compare_at_price: 69900
+          available: true
+          sku: SD-1
+          url: "/products/hydrogen-powder-158?variant=101"
+        selected_or_first_available_variant: *2
+        options_with_values: []
+        tags:
+        - winter
+        - snowboard
+        selling_plan_groups: []
+        requires_selling_plan: false
+        metafields: {}
+      - id: 2
+        title: Glacier Splitboard 162
+        handle: glacier-splitboard-162
+        url: "/products/glacier-splitboard-162"
+        vendor: Snowdevil
+        type: Snowboard
+        description: "<p>Built for deep powder and crisp groomers: Glacier Splitboard
+          162.</p>"
+        price: 89900
+        price_min: 89900
+        price_max: 89900
+        compare_at_price:
+        price_varies: false
+        available: false
+        has_only_default_variant: true
+        featured_image: &3
+          src: "/assets/glacier-162.jpg"
+          alt: Glacier Splitboard 162
+          width: 800
+          height: 800
+        images:
+        - *3
+        variants:
+        - &4
+          id: 201
+          title: Default Title
+          option1: Default Title
+          price: 89900
+          compare_at_price:
+          available: false
+          sku: SD-2
+          url: "/products/glacier-splitboard-162?variant=201"
+        selected_or_first_available_variant: *4
+        options_with_values: []
+        tags:
+        - winter
+        - snowboard
+        selling_plan_groups: []
+        requires_selling_plan: false
+        metafields: {}
+      - id: 3
+        title: Carve Pro 154
+        handle: carve-pro-154
+        url: "/products/carve-pro-154"
+        vendor: Snowdevil
+        type: Snowboard
+        description: "<p>Built for deep powder and crisp groomers: Carve Pro 154.</p>"
+        price: 49900
+        price_min: 49900
+        price_max: 49900
+        compare_at_price:
+        price_varies: false
+        available: true
+        has_only_default_variant: true
+        featured_image:
+        images: []
+        variants:
+        - &5
+          id: 301
+          title: Default Title
+          option1: Default Title
+          price: 49900
+          compare_at_price:
+          available: true
+          sku: SD-3
+          url: "/products/carve-pro-154?variant=301"
+        selected_or_first_available_variant: *5
+        options_with_values: []
+        tags:
+        - winter
+        - snowboard
+        selling_plan_groups: []
+        requires_selling_plan: false
+        metafields: {}
+      - id: 4
+        title: Park Twin 151
+        handle: park-twin-151
+        url: "/products/park-twin-151"
+        vendor: Snowdevil
+        type: Snowboard
+        description: "<p>Built for deep powder and crisp groomers: Park Twin 151.</p>"
+        price: 39900
+        price_min: 39900
+        price_max: 39900
+        compare_at_price: 45900
+        price_varies: false
+        available: true
+        has_only_default_variant: true
+        featured_image:
+        images: []
+        variants:
+        - &6
+          id: 401
+          title: Default Title
+          option1: Default Title
+          price: 39900
+          compare_at_price: 45900
+          available: true
+          sku: SD-4
+          url: "/products/park-twin-151?variant=401"
+        selected_or_first_available_variant: *6
+        options_with_values: []
+        tags:
+        - winter
+        - snowboard
+        selling_plan_groups: []
+        requires_selling_plan: false
+        metafields: {}
+    padding_top: 32
+  blocks:
+  - id: b1
+    type: perk
+    settings:
+      title: Lifetime Edge Tuning
+  - id: b2
+    type: perk
+    settings:
+      title: 30-Day Slope Guarantee

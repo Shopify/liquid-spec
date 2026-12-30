@@ -1,0 +1,30 @@
+---
+shop:
+  id: 2001
+  name: Skeleton Store
+  domain: skeleton.myshopify.com
+  permanent_domain: skeleton.myshopify.com
+  url: https://skeleton.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  customer_accounts_enabled: false
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  search_url: "/search"
+  account_url: "/account"
+request:
+  path: "/missing"
+  host: skeleton.myshopify.com
+  origin: https://skeleton.myshopify.com
+  page_type: '404'
+settings: {}
+powered_by_link: <a target="_blank" rel="nofollow" href="https://www.shopify.com">Powered
+  by Shopify</a>

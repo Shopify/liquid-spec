@@ -1,0 +1,37 @@
+<section class="cart">
+  <h1>{{ 'cart.title' | t }} ({{ 'cart.item_count' | t: count: cart.item_count }})</h1>
+  {%- if cart.item_count == 0 -%}
+    <p class="cart__empty">{{ 'cart.empty' | t }}</p>
+    <a href="{{ routes.all_products_collection_url }}" class="btn">{{ 'cart.continue_shopping' | t }}</a>
+  {%- else -%}
+    {%- form 'cart', cart, id: 'SnowdevilCartForm' -%}
+      <table class="cart__table">
+        <tbody>
+          {%- for item in cart.items -%}
+            {%- render 'cart-line', item: item -%}
+          {%- endfor -%}
+        </tbody>
+      </table>
+      {%- if cart.cart_level_discount_applications.size > 0 -%}
+        <div class="cart__discounts">
+          <h2>{{ 'cart.discounts' | t }}</h2>
+          <ul>
+            {%- for discount in cart.cart_level_discount_applications -%}
+              <li>{{ discount.title }}: -{{ discount.total_allocated_amount | money }}</li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+      <div class="cart__totals">
+        <p>{{ 'cart.subtotal' | t }}: <strong>{{ cart.total_price | money_with_currency }}</strong></p>
+        {%- if cart.total_discount > 0 -%}
+          <p>Total saved: {{ cart.total_discount | money }}</p>
+        {%- endif -%}
+      </div>
+      {%- if cart.note != blank -%}
+        <p class="cart__note">{{ 'cart.note' | t }}: {{ cart.note | escape }}</p>
+      {%- endif -%}
+      <button type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+    {%- endform -%}
+  {%- endif -%}
+</section>

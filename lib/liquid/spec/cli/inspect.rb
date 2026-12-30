@@ -492,6 +492,8 @@ module Liquid
             registers[:file_system] = filesystem if filesystem
             template_factory = spec.instantiate_template_factory
             registers[:template_factory] = template_factory if template_factory
+            registers[:translations] = spec.translations if spec.translations
+            registers[:asset_url_base] = spec.asset_url_base if spec.asset_url_base
             registers
           end
 

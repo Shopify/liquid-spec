@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "yaml"
 require_relative "lazy_spec"
 
@@ -352,6 +353,22 @@ module Liquid
           expected_file = File.join(dir, "expected.html")
           expected = File.exist?(expected_file) ? File.read(expected_file, encoding: Encoding::UTF_8) : nil
 
+          suite_dir = suite&.path || File.dirname(dir)
+
+          # Load suite-level snippets and merge optional per-spec snippets
+          raw_filesystem = load_snippets_dir(File.join(suite_dir, "snippets"))
+            .merge(load_snippets_dir(File.join(dir, "snippets")))
+
+          # Load suite-level default locale and deep-merge optional per-spec locale
+          translations = load_locale_file(File.join(suite_dir, "locales"))
+          spec_translations = load_locale_file(File.join(dir, "locales"))
+          if translations && spec_translations
+            translations = deep_merge_hashes(translations, spec_translations)
+          elsif spec_translations
+            translations = spec_translations
+          end
+
+          suite_defaults = suite&.defaults || {}
           minimum_complexity = suite&.minimum_complexity || 1000
 
           LazySpec.new(
@@ -361,13 +378,15 @@ module Liquid
             errors: {},
             hint: nil,
             complexity: minimum_complexity,
-            error_mode: nil,
-            render_errors: false,
+            error_mode: suite_defaults[:error_mode]&.to_sym,
+            render_errors: suite_defaults[:render_errors] || false,
             features: suite&.features || [],
             source_file: template_file,
             line_number: nil,
             raw_environment: raw_environment,
-            raw_filesystem: {},
+            raw_filesystem: raw_filesystem,
+            translations: translations,
+            asset_url_base: suite_defaults[:asset_url_base],
             source_hint: suite&.hint,
             source_required_options: {},
           )
@@ -471,6 +490,24 @@ module Liquid
         # Placeholder - no instantiate processing needed yet
         def process_instantiate_strings(data)
           data
+        end
+
+        def load_snippets_dir(snippets_dir)
+          return {} unless File.directory?(snippets_dir)
+
+          Dir[File.join(snippets_dir, "*.liquid")].sort.each_with_object({}) do |file, files|
+            files[File.basename(file)] = File.read(file, encoding: Encoding::UTF_8)
+          end
+        end
+
+        def load_locale_file(locales_dir)
+          return nil unless File.directory?(locales_dir)
+
+          default_file = Dir[File.join(locales_dir, "*.default.json")].sort.first
+          default_file ||= File.join(locales_dir, "en.json") if File.exist?(File.join(locales_dir, "en.json"))
+          return nil unless default_file && File.exist?(default_file)
+
+          JSON.parse(File.read(default_file, encoding: Encoding::UTF_8))
         end
       end
     end

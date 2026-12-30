@@ -333,6 +333,9 @@ out of regular runs.
 | **benchmarks** | 10 | Storefront, dynamic-partial, `{% liquid %}`, and Shopify-theme performance cases |
 | **shopify_production_recordings** | 2,260 | Recorded behavior from Shopify's production Liquid compiler |
 | **shopify_theme_dawn** | 26 | Real-world templates from [Shopify Dawn](https://github.com/Shopify/dawn) theme |
+| **shopify_theme_horizon** | 12 | Real-world section and block templates from Shopify Horizon theme |
+| **shopify_theme_skeleton** | 12 | Reference templates from [Shopify Skeleton](https://github.com/Shopify/skeleton-theme) theme |
+| **shopify_theme_snowdevil** | 14 | Minimal Snowdevil theme specs covering diverse Shopify Liquid state paths |
 
 ### The Basics Suite
 

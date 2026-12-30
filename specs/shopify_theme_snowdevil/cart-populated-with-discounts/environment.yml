@@ -1,0 +1,76 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: cart
+request:
+  path: "/cart"
+  host: snowdevil.myshopify.com
+  page_type: cart
+cart:
+  item_count: 3
+  total_price: 84700
+  total_discount: 10000
+  note: Wax for cold powder (-15C)
+  cart_level_discount_applications:
+  - title: WINTER10
+    total_allocated_amount: 5000
+  items:
+  - key: 101:abc
+    url: "/products/hydrogen-powder-158?variant=101"
+    product_title: Hydrogen Powder 158
+    variant_title: 158cm / Medium
+    quantity: 1
+    original_line_price: 54900
+    final_line_price: 49900
+    properties:
+      Binding Stance: Goofy
+      _internal_id: hidden
+    line_level_discount_allocations:
+    - amount: 5000
+      discount_application:
+        title: Bundle Save $50
+  - key: 501:def
+    url: "/products/backcountry-bindings?variant=501"
+    product_title: Backcountry Bindings
+    variant_title: Default Title
+    quantity: 1
+    original_line_price: 24900
+    final_line_price: 24900
+    properties: {}
+    line_level_discount_allocations: []
+  - key: 601:ghi
+    url: "/products/storm-goggles?variant=601"
+    product_title: Storm Goggles
+    variant_title: Amber Lens
+    quantity: 1
+    original_line_price: 14900
+    final_line_price: 14900
+    properties: {}
+    line_level_discount_allocations: []

@@ -1,0 +1,21 @@
+---
+# Shopify Theme Snowdevil Specs
+# Dumb-simple snowboard shop theme exercising exhaustive Shopify Liquid state paths
+
+name: "Shopify Theme Snowdevil"
+description: "Simple, exhaustive Snowdevil theme specs covering pagination, pricing states, carts, discounts, search, customer, blog/comments, and forms"
+
+default: true
+
+hint: |
+  These specs require Shopify-specific Liquid tags, objects, and filters
+  ({% style %}, {% schema %}, {% form %}, {% paginate %}, | t, | money, | asset_url, etc.).
+
+features:
+  - shopify_tags
+  - shopify_objects
+  - shopify_filters
+
+defaults:
+  render_errors: false
+  asset_url_base: "/assets/"

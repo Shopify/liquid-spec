@@ -1,0 +1,73 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: product
+request:
+  path: "/products/glacier-splitboard-162"
+  host: snowdevil.myshopify.com
+  page_type: product
+section:
+  id: main-product
+  settings: {}
+product:
+  id: 2
+  title: Glacier Splitboard 162
+  handle: glacier-splitboard-162
+  url: "/products/glacier-splitboard-162"
+  vendor: Snowdevil
+  type: Snowboard
+  description: "<p>Built for deep powder and crisp groomers: Glacier Splitboard 162.</p>"
+  price: 89900
+  price_min: 89900
+  price_max: 89900
+  compare_at_price:
+  price_varies: false
+  available: false
+  has_only_default_variant: true
+  featured_image:
+  images: []
+  variants:
+  - &1
+    id: 201
+    title: Default Title
+    option1: Default Title
+    price: 89900
+    compare_at_price:
+    available: false
+    sku: SD-2
+    url: "/products/glacier-splitboard-162?variant=201"
+  selected_or_first_available_variant: *1
+  options_with_values: []
+  tags:
+  - winter
+  - snowboard
+  selling_plan_groups: []
+  requires_selling_plan: false
+  metafields: {}

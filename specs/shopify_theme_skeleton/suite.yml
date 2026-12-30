@@ -1,0 +1,21 @@
+---
+# Shopify Theme Skeleton Specs
+# Real templates, blocks, and snippets from Shopify/skeleton-theme
+
+name: "Shopify Theme Skeleton"
+description: "Real-world Liquid templates and blocks from Shopify's official skeleton-theme"
+
+default: true
+
+hint: |
+  These specs exercise Shopify's official skeleton-theme templates, snippets,
+  and LiquidDoc blocks ({% doc %}, {% schema %}, {% form %}, {% paginate %}, | t, | link_to, | money).
+
+features:
+  - shopify_tags
+  - shopify_objects
+  - shopify_filters
+
+defaults:
+  render_errors: false
+  asset_url_base: "/assets/"
