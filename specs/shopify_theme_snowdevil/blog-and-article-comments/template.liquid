@@ -1,0 +1,24 @@
+{%- render 'breadcrumbs' -%}
+<article class="article">
+  <h1>{{ article.title | escape }}</h1>
+  <p class="article__meta">By {{ article.author | escape }} on {{ article.published_at | date: '%B %d, %Y' }}</p>
+  <div class="article__tags">
+    {%- for tag in article.tags -%}
+      <span class="tag">{{ tag | escape }}</span>
+    {%- endfor -%}
+  </div>
+  <div class="article__body">{{ article.content }}</div>
+  {%- if article.comments_enabled? -%}
+    <section class="comments">
+      <h2>{{ 'blogs.article.comments_title' | t: count: article.comments_count }}</h2>
+      <ul>
+        {%- for comment in article.comments -%}
+          <li id="comment-{{ comment.id }}">
+            <strong>{{ comment.author | escape }}</strong> ({{ comment.created_at | date: '%Y-%m-%d' }})
+            <div>{{ comment.content }}</div>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </section>
+  {%- endif -%}
+</article>

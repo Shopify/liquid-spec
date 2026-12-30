@@ -1,0 +1,92 @@
+{
+  "general": {
+    "breadcrumbs": {
+      "home": "Home"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{ number }}"
+    },
+    "search": {
+      "title": "Search Snowdevil",
+      "placeholder": "Search boards, bindings, goggles...",
+      "submit": "Search",
+      "results_count": {
+        "one": "{{ count }} result for \"{{ terms }}\"",
+        "other": "{{ count }} results for \"{{ terms }}\""
+      },
+      "no_results": "No results found for \"{{ terms }}\"."
+    },
+    "account": {
+      "greeting": "Welcome back, {{ name }}",
+      "orders_count": {
+        "one": "{{ count }} order",
+        "other": "{{ count }} orders"
+      },
+      "sign_in": "Sign in",
+      "register": "Create account"
+    }
+  },
+  "products": {
+    "product": {
+      "on_sale": "Sale",
+      "sold_out": "Sold out",
+      "from_price_html": "From {{ price }}",
+      "add_to_cart": "Add to cart",
+      "unavailable": "Unavailable",
+      "vendor": "Brand",
+      "quantity": "Quantity"
+    }
+  },
+  "collections": {
+    "general": {
+      "empty": "No products match your selection.",
+      "clear_filters": "Clear all filters",
+      "product_count": {
+        "one": "{{ count }} product",
+        "other": "{{ count }} products"
+      },
+      "sort_by": "Sort by"
+    }
+  },
+  "cart": {
+    "title": "Your Cart",
+    "empty": "Your cart is currently empty.",
+    "continue_shopping": "Continue shopping",
+    "subtotal": "Subtotal",
+    "discounts": "Discounts",
+    "note": "Order note",
+    "checkout": "Check out",
+    "item_count": {
+      "one": "{{ count }} item",
+      "other": "{{ count }} items"
+    }
+  },
+  "blogs": {
+    "article": {
+      "comments_title": {
+        "one": "{{ count }} comment",
+        "other": "{{ count }} comments"
+      },
+      "leave_comment": "Leave a comment",
+      "name": "Name",
+      "email": "Email",
+      "message": "Comment",
+      "post": "Post comment"
+    }
+  },
+  "contact": {
+    "title": "Contact Snowdevil",
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send message"
+  },
+  "localization": {
+    "country_label": "Country/region",
+    "language_label": "Language",
+    "update": "Update"
+  }
+}

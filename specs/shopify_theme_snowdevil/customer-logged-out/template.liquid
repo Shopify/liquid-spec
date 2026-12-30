@@ -1,0 +1,19 @@
+<header class="site-header">
+  <a href="{{ routes.root_url }}" class="site-header__logo">{{ shop.name | escape }}</a>
+  <div class="site-header__account">
+    {%- if customer -%}
+      <span class="account__greeting">{{ 'general.account.greeting' | t: name: customer.first_name }}</span>
+      <span class="account__orders">{{ 'general.account.orders_count' | t: count: customer.orders_count }}</span>
+      {%- if customer.tags contains 'vip' -%}
+        <span class="badge badge--vip">VIP Member</span>
+      {%- endif -%}
+      <a href="{{ routes.account_url }}">{{ customer.email | escape }}</a>
+    {%- else -%}
+      <a href="{{ routes.account_login_url }}">{{ 'general.account.sign_in' | t }}</a>
+      <a href="{{ routes.account_register_url }}">{{ 'general.account.register' | t }}</a>
+    {%- endif -%}
+  </div>
+  <a href="{{ routes.cart_url }}" class="site-header__cart">
+    {{ 'cart.item_count' | t: count: cart.item_count }}
+  </a>
+</header>

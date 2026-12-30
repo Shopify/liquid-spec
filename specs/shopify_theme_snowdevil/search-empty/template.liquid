@@ -1,0 +1,27 @@
+{%- render 'breadcrumbs' -%}
+<section class="search">
+  <h1>{{ 'general.search.title' | t }}</h1>
+  <form action="{{ routes.search_url }}" method="get">
+    <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'general.search.placeholder' | t }}">
+    <button type="submit">{{ 'general.search.submit' | t }}</button>
+  </form>
+  {%- if search.performed -%}
+    {%- if search.results_count == 0 -%}
+      <p class="search__empty">{{ 'general.search.no_results' | t: terms: search.terms }}</p>
+    {%- else -%}
+      <p class="search__summary">{{ 'general.search.results_count' | t: count: search.results_count, terms: search.terms }}</p>
+      <ul class="search__results">
+        {%- for item in search.results -%}
+          <li class="search__result search__result--{{ item.object_type }}">
+            <a href="{{ item.url }}">{{ item.title | escape | highlight: search.terms }}</a>
+            {%- if item.object_type == 'product' -%}
+              {%- render 'price', product: item -%}
+            {%- elsif item.excerpt != blank -%}
+              <p>{{ item.excerpt | strip_html | truncate: 80 }}</p>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  {%- endif -%}
+</section>

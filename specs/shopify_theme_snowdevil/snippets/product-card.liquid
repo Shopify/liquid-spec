@@ -1,0 +1,16 @@
+<article class="product-card" data-product-id="{{ product.id }}">
+  <a href="{{ product.url }}" class="product-card__link">
+    <div class="product-card__media">
+      {%- if product.featured_image != blank -%}
+        <img src="{{ product.featured_image.src }}" alt="{{ product.featured_image.alt | default: product.title | escape }}" width="{{ product.featured_image.width | default: 600 }}" height="{{ product.featured_image.height | default: 600 }}" loading="lazy">
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+      {%- endif -%}
+    </div>
+    {%- if show_vendor and product.vendor != blank -%}
+      <p class="product-card__vendor">{{ product.vendor }}</p>
+    {%- endif -%}
+    <h3 class="product-card__title">{{ product.title | escape }}</h3>
+    {%- render 'price', product: product -%}
+  </a>
+</article>

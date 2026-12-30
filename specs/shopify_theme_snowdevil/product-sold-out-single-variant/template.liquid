@@ -1,0 +1,50 @@
+{%- render 'breadcrumbs' -%}
+<section class="product" data-product-id="{{ product.id }}">
+  <div class="product__gallery">
+    {%- if product.images.size > 0 -%}
+      {%- for img in product.images -%}
+        <img src="{{ img.src }}" alt="{{ img.alt | default: product.title | escape }}" width="{{ img.width }}" height="{{ img.height }}">
+      {%- endfor -%}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+    {%- endif -%}
+  </div>
+  <div class="product__info">
+    <p class="product__vendor">{{ 'products.product.vendor' | t }}: {{ product.vendor | escape }}</p>
+    <h1>{{ product.title | escape }}</h1>
+    {%- render 'price', product: product -%}
+    <div class="product__description">{{ product.description }}</div>
+    {%- if product.metafields.specs.terrain != blank -%}
+      <dl class="product__specs">
+        <dt>Terrain</dt><dd>{{ product.metafields.specs.terrain }}</dd>
+        <dt>Flex</dt><dd>{{ product.metafields.specs.flex_rating }}/10</dd>
+      </dl>
+    {%- endif -%}
+    {%- form 'product', product, id: 'SnowdevilProductForm' -%}
+      {%- unless product.has_only_default_variant -%}
+        {%- for option in product.options_with_values -%}
+          <fieldset class="product__option">
+            <legend>{{ option.name | escape }}</legend>
+            {%- for val in option.values -%}
+              <label>
+                <input type="radio" name="options[{{ option.name | escape }}]" value="{{ val | escape }}"{% if option.selected_value == val %} checked{% endif %}>
+                {{ val | escape }}
+              </label>
+            {%- endfor -%}
+          </fieldset>
+        {%- endfor -%}
+      {%- endunless -%}
+      <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+      <button type="submit" name="add"{% unless product.selected_or_first_available_variant.available %} disabled{% endunless %}>
+        {%- if product.selected_or_first_available_variant.available -%}
+          {{ 'products.product.add_to_cart' | t }}
+        {%- else -%}
+          {{ 'products.product.sold_out' | t }}
+        {%- endif -%}
+      </button>
+    {%- endform -%}
+  </div>
+  <script type="application/ld+json">
+    {"@context":"http://schema.org/","@type":"Product","name":{{ product.title | json }},"offers":{"@type":"Offer","price":{{ product.price | divided_by: 100.0 | json }},"priceCurrency":{{ shop.currency | json }}}}
+  </script>
+</section>

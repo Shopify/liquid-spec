@@ -1,0 +1,36 @@
+{%- render 'breadcrumbs' -%}
+<section class="collection">
+  <header class="collection__header">
+    <h1>{{ collection.title | escape }}</h1>
+    <p class="collection__count">{{ 'collections.general.product_count' | t: count: collection.products_count }}</p>
+    {%- if current_tags.size > 0 -%}
+      <div class="collection__active-tags">
+        {%- for tag in current_tags -%}
+          <span class="tag">{{ tag | escape }}</span>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+    <label for="SortBy">{{ 'collections.general.sort_by' | t }}</label>
+    <select id="SortBy" name="sort_by">
+      {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+      {%- for option in collection.sort_options -%}
+        <option value="{{ option.value }}"{% if option.value == sort_by %} selected="selected"{% endif %}>{{ option.name | escape }}</option>
+      {%- endfor -%}
+    </select>
+  </header>
+  {%- paginate collection.products by 4 -%}
+    {%- if collection.products.size == 0 -%}
+      <div class="collection__empty">
+        <p>{{ 'collections.general.empty' | t }}</p>
+        <a href="{{ collection.url }}">{{ 'collections.general.clear_filters' | t }}</a>
+      </div>
+    {%- else -%}
+      <div class="product-grid">
+        {%- for product in collection.products -%}
+          {%- render 'product-card', product: product, show_vendor: settings.show_vendor -%}
+        {%- endfor -%}
+      </div>
+      {%- render 'pagination', paginate: paginate -%}
+    {%- endif -%}
+  {%- endpaginate -%}
+</section>

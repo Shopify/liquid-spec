@@ -1,0 +1,19 @@
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ routes.root_url }}">{{ 'general.breadcrumbs.home' | t }}</a>
+  {%- case template.name -%}
+    {%- when 'collection' -%}
+      <span>/</span><span>{{ collection.title | escape }}</span>
+    {%- when 'product' -%}
+      <span>/</span><a href="{{ routes.all_products_collection_url }}">Catalog</a>
+      <span>/</span><span>{{ product.title | escape }}</span>
+    {%- when 'blog' -%}
+      <span>/</span><span>{{ blog.title | escape }}</span>
+    {%- when 'article' -%}
+      <span>/</span><a href="{{ blog.url }}">{{ blog.title | escape }}</a>
+      <span>/</span><span>{{ article.title | escape }}</span>
+    {%- when 'page' -%}
+      <span>/</span><span>{{ page.title | escape }}</span>
+    {%- when 'search' -%}
+      <span>/</span><span>{{ 'general.search.title' | t }}</span>
+  {%- endcase -%}
+</nav>

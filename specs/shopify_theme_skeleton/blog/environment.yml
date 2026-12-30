@@ -1,0 +1,46 @@
+---
+shop:
+  id: 2001
+  name: Skeleton Store
+  domain: skeleton.myshopify.com
+  permanent_domain: skeleton.myshopify.com
+  url: https://skeleton.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  customer_accounts_enabled: false
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  search_url: "/search"
+  account_url: "/account"
+request:
+  path: "/blogs/news"
+  host: skeleton.myshopify.com
+  origin: https://skeleton.myshopify.com
+  page_type: blog
+settings: {}
+powered_by_link: <a target="_blank" rel="nofollow" href="https://www.shopify.com">Powered
+  by Shopify</a>
+current_page: 1
+blog:
+  id: 1
+  title: News
+  articles_count: 2
+  articles:
+  - title: Launching Skeleton 2.0
+    url: "/blogs/news/launching"
+    author: Shopify
+    published_at: '2024-01-01T00:01:58Z'
+    excerpt_or_content: "<p>Faster, cleaner starter theme.</p>"
+  - title: LiquidDoc Best Practices
+    url: "/blogs/news/liquiddoc"
+    author: Theme Team
+    published_at: '2024-01-01T00:01:58Z'
+    excerpt_or_content: "<p>Document every snippet parameter.</p>"

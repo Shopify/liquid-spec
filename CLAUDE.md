@@ -365,6 +365,9 @@ bundle exec rake generate
 - `specs/benchmarks/` - Timing benchmark specs
 - `specs/shopify_production_recordings/` - Recorded specs from Shopify production
 - `specs/shopify_theme_dawn/` - Shopify Dawn theme specs
+- `specs/shopify_theme_horizon/` - Shopify Horizon theme specs
+- `specs/shopify_theme_skeleton/` - Shopify Skeleton theme specs
+- `specs/shopify_theme_snowdevil/` - Minimal Snowdevil theme specs covering diverse Liquid state paths
 - `tasks/` - Rake tasks for spec generation
 
 ## Spec Format
@@ -667,6 +670,9 @@ Current builtin suites (`liquid-spec run ADAPTER --list-suites`):
 - **`benchmarks`** (default: false) - Timing specs, normally run with the core `liquid-spec bench` command.
 - **`shopify_production_recordings`** (default: true) - Recorded Shopify production specs; requires `:inline_errors`.
 - **`shopify_theme_dawn`** (default: true) - Real-world templates from Shopify Dawn; requires Shopify-specific tags/objects/filters.
+- **`shopify_theme_horizon`** (default: true) - Real-world section and block templates from Shopify Horizon; requires Shopify-specific tags/objects/filters.
+- **`shopify_theme_skeleton`** (default: true) - Reference templates from Shopify Skeleton theme; requires Shopify-specific tags/objects/filters.
+- **`shopify_theme_snowdevil`** (default: true) - Minimal Snowdevil theme specs exercising diverse Shopify Liquid state paths; requires Shopify-specific tags/objects/filters.
 
 Suites can also be discovered from local project `./specs/<name>/suite.yml` directories when invoking liquid-spec from another project.
 

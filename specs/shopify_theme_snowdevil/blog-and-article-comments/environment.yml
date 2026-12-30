@@ -1,0 +1,62 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: article
+request:
+  path: "/blogs/journal/top-5-powder-runs"
+  host: snowdevil.myshopify.com
+  page_type: article
+blog:
+  title: Mountain Journal
+  url: "/blogs/journal"
+  all_tags:
+  - powder
+  - gear
+  - waxing
+article:
+  id: 501
+  title: Top 5 Powder Runs in BC
+  author: Alex Rider
+  published_at: '2024-01-01T00:01:58Z'
+  content: "<p>Fresh tracks all morning in Revelstoke.</p>"
+  tags:
+  - powder
+  - gear
+  comments_enabled?: true
+  comments_count: 2
+  comments:
+  - id: 1
+    author: Sam
+    created_at: '2024-01-01T00:01:58Z'
+    content: "<p>Stoked for this season!</p>"
+  - id: 2
+    author: Jordan
+    created_at: '2024-01-01T00:01:58Z'
+    content: "<p>Bring a 162cm board.</p>"

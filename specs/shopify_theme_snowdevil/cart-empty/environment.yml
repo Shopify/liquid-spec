@@ -1,0 +1,42 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: cart
+request:
+  path: "/cart"
+  host: snowdevil.myshopify.com
+  page_type: cart
+cart:
+  item_count: 0
+  items: []
+  total_price: 0
+  total_discount: 0
+  cart_level_discount_applications: []
+  note: ''

@@ -1,0 +1,29 @@
+{%- render 'breadcrumbs' -%}
+<section class="contact-page">
+  <h1>{{ 'contact.title' | t }}</h1>
+  <div class="rte">{{ page.content }}</div>
+  {%- form 'contact', id: 'SnowdevilContactForm' -%}
+    <label for="ContactName">{{ 'contact.name' | t }}</label>
+    <input id="ContactName" type="text" name="contact[name]" value="{{ form.name | escape }}">
+    <label for="ContactEmail">{{ 'contact.email' | t }}</label>
+    <input id="ContactEmail" type="email" name="contact[email]" value="{{ form.email | escape }}">
+    <label for="ContactBody">{{ 'contact.message' | t }}</label>
+    <textarea id="ContactBody" name="contact[body]">{{ form.body }}</textarea>
+    <button type="submit">{{ 'contact.send' | t }}</button>
+  {%- endform -%}
+  {%- form 'localization', id: 'SnowdevilLocalizationForm' -%}
+    <label for="CountrySelect">{{ 'localization.country_label' | t }}</label>
+    <select id="CountrySelect" name="country_code">
+      {%- for country in localization.available_countries -%}
+        <option value="{{ country.iso_code }}"{% if country.iso_code == localization.country.iso_code %} selected{% endif %}>{{ country.name }} ({{ country.currency.iso_code }} {{ country.currency.symbol }})</option>
+      {%- endfor -%}
+    </select>
+    <label for="LanguageSelect">{{ 'localization.language_label' | t }}</label>
+    <select id="LanguageSelect" name="locale_code">
+      {%- for lang in localization.available_languages -%}
+        <option value="{{ lang.iso_code }}"{% if lang.iso_code == localization.language.iso_code %} selected{% endif %}>{{ lang.endonym_name }}</option>
+      {%- endfor -%}
+    </select>
+    <button type="submit">{{ 'localization.update' | t }}</button>
+  {%- endform -%}
+</section>

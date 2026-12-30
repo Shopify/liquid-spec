@@ -217,6 +217,8 @@ module Liquid
           registers = { current_time: TimeFreezer.current_time }
           registers[:file_system] = filesystem if filesystem
           registers[:template_factory] = template_factory if template_factory
+          registers[:translations] = spec.translations if spec.translations
+          registers[:asset_url_base] = spec.asset_url_base if spec.asset_url_base
 
           render_options = {
             registers: registers,

@@ -1,0 +1,64 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: page
+request:
+  path: "/pages/contact"
+  host: snowdevil.myshopify.com
+  page_type: page
+page:
+  title: Contact Us
+  content: "<p>Drop us a line anytime.</p>"
+localization:
+  country:
+    iso_code: US
+    name: United States
+    currency:
+      iso_code: USD
+      symbol: "$"
+  language:
+    iso_code: en
+    endonym_name: English
+  available_countries:
+  - iso_code: CA
+    name: Canada
+    currency:
+      iso_code: CAD
+      symbol: "$"
+  - iso_code: US
+    name: United States
+    currency:
+      iso_code: USD
+      symbol: "$"
+  available_languages:
+  - iso_code: en
+    endonym_name: English
+  - iso_code: fr
+    endonym_name: Français

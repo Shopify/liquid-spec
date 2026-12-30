@@ -1,0 +1,27 @@
+{%- liquid
+  assign target = product.selected_or_first_available_variant | default: product
+  assign compare_at_price = target.compare_at_price
+  assign price = target.price | default: 0
+  assign available = target.available
+  if available == nil
+    assign available = product.available
+  endif
+  assign money_price = price | money
+  if settings.currency_code_enabled
+    assign money_price = price | money_with_currency
+  endif
+-%}
+<div class="price{% unless available %} price--sold-out{% endunless %}{% if compare_at_price > price %} price--on-sale{% endif %}">
+  {%- if compare_at_price > price -%}
+    <s class="price__compare">{{ compare_at_price | money }}</s>
+    <span class="price__sale">{{ money_price }}</span>
+    <span class="badge badge--sale">{{ 'products.product.on_sale' | t }}</span>
+  {%- elsif product.price_varies -%}
+    <span class="price__regular">{{ 'products.product.from_price_html' | t: price: money_price }}</span>
+  {%- else -%}
+    <span class="price__regular">{{ money_price }}</span>
+  {%- endif -%}
+  {%- unless available -%}
+    <span class="badge badge--sold-out">{{ 'products.product.sold_out' | t }}</span>
+  {%- endunless -%}
+</div>

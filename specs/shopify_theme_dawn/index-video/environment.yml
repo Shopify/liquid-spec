@@ -1,7 +1,103 @@
 ---
-settings: {}
+settings:
+  colors_solid_button_labels: "#ffffff"
+  colors_accent_1: "#121212"
+  colors_accent_2: "#334fb4"
+  colors_text: "#121212"
+  colors_outline_button_labels: "#121212"
+  colors_background_1: "#ffffff"
+  colors_background_2: "#f3f3f3"
+  type_header_font: assistant_n4
+  heading_scale: 100
+  type_body_font: assistant_n4
+  body_scale: 100
+  page_width: 1200
+  spacing_sections: 0
+  spacing_grid_horizontal: 8
+  spacing_grid_vertical: 8
+  buttons_border_thickness: 1
+  buttons_border_opacity: 100
+  buttons_radius: 0
+  buttons_shadow_opacity: 0
+  buttons_shadow_horizontal_offset: 0
+  buttons_shadow_vertical_offset: 4
+  buttons_shadow_blur: 5
+  variant_pills_border_thickness: 1
+  variant_pills_border_opacity: 55
+  variant_pills_radius: 40
+  variant_pills_shadow_opacity: 0
+  variant_pills_shadow_horizontal_offset: 0
+  variant_pills_shadow_vertical_offset: 4
+  variant_pills_shadow_blur: 5
+  inputs_border_thickness: 1
+  inputs_border_opacity: 55
+  inputs_radius: 0
+  inputs_shadow_opacity: 0
+  inputs_shadow_horizontal_offset: 0
+  inputs_shadow_vertical_offset: 4
+  inputs_shadow_blur: 5
+  card_style: standard
+  card_image_padding: 0
+  card_text_alignment: left
+  card_color_scheme: background-2
+  card_border_thickness: 0
+  card_border_opacity: 10
+  card_corner_radius: 0
+  card_shadow_opacity: 0
+  card_shadow_horizontal_offset: 0
+  card_shadow_vertical_offset: 4
+  card_shadow_blur: 5
+  text_boxes_border_thickness: 0
+  text_boxes_border_opacity: 10
+  text_boxes_radius: 0
+  text_boxes_shadow_opacity: 0
+  text_boxes_shadow_horizontal_offset: 0
+  text_boxes_shadow_vertical_offset: 4
+  text_boxes_shadow_blur: 5
+  media_border_thickness: 1
+  media_border_opacity: 5
+  media_radius: 0
+  media_shadow_opacity: 0
+  media_shadow_horizontal_offset: 0
+  media_shadow_vertical_offset: 4
+  media_shadow_blur: 5
+  popup_border_thickness: 1
+  popup_border_opacity: 10
+  popup_corner_radius: 0
+  popup_shadow_opacity: 0
+  popup_shadow_horizontal_offset: 0
+  popup_shadow_vertical_offset: 4
+  popup_shadow_blur: 5
+  drawer_border_thickness: 1
+  drawer_border_opacity: 10
+  drawer_shadow_opacity: 0
+  drawer_shadow_horizontal_offset: 0
+  drawer_shadow_vertical_offset: 4
+  drawer_shadow_blur: 5
+  badge_position: bottom left
+  badge_corner_radius: 40
+  sale_badge_color_scheme: accent-2
+  sold_out_badge_color_scheme: inverse
+  accent_icons: text
+  predictive_search_enabled: true
+  predictive_search_show_vendor: false
+  predictive_search_show_price: false
+  currency_code_enabled: true
+  gradient_accent_1: ''
+  gradient_accent_2: ''
+  gradient_background_1: ''
+  gradient_background_2: ''
+  social_twitter_link: ''
+  social_facebook_link: ''
+  social_pinterest_link: ''
+  social_instagram_link: ''
+  social_tiktok_link: ''
+  social_tumblr_link: ''
+  social_snapchat_link: ''
+  social_youtube_link: ''
+  social_vimeo_link: ''
 scripts:
-  cart_calculate_line_items: 
+  cart_calculate_line_items:
 all_country_option_tags: |-
   <option value="---" data-provinces="[]">---</option>
   <option value="Afghanistan" data-provinces="[]">Afghanistan</option>
@@ -269,95 +365,57 @@ cart:
   discount_applications: []
   attributes: {}
   cart_level_discount_applications: []
-  discount: 
+  discount:
   discounts: []
   taxes_included: false
-canonical_url: https://shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev/
+canonical_url: https://shop1.myshopify.com/
 content_for_additional_checkout_buttons: ''
 content_for_index: "<!-- BEGIN content_for_index --><!-- END content_for_index -->"
 current_page: 1
-handle: 
+handle:
 linklists:
-  empty?: false
-  last:
-    links:
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
-    handle: footer
-    root_link_list_id: 2
-    levels: 1
-    title: Footer menu
-    size: 3
-  first:
-    links:
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
+  main-menu:
     handle: main-menu
-    root_link_list_id: 1
-    levels: 1
     title: Main menu
-    size: 3
-  to_a:
-  - links:
-    - 
-    - 
-    - 
-    handle: main-menu
-    root_link_list_id: 1
     levels: 1
-    title: Main menu
-    size: 3
-  - links:
-    - 
+    links:
+    - title: Home
+      url: "/"
+      active: true
+      current: true
+      child_active: false
+      child_current: false
+      levels: 0
+      links: []
+    - title: Catalog
+      url: "/collections/all"
+      active: false
+      current: false
+      child_active: false
+      child_current: false
+      levels: 0
+      links: []
+    - title: Contact
+      url: "/pages/contact"
+      active: false
+      current: false
+      child_active: false
+      child_current: false
+      levels: 0
+      links: []
+  footer:
     handle: footer
-    root_link_list_id: 2
-    levels: 1
     title: Footer menu
-    size: 3
+    levels: 1
+    links:
+    - title: Search
+      url: "/search"
+      active: false
+      current: false
+      child_active: false
+      child_current: false
+      levels: 0
+      links: []
 localization:
   available_countries:
   - to_str: Australia
@@ -366,252 +424,252 @@ localization:
     iso_code: AU
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Austria
     size: 7
     name: Austria
     iso_code: AT
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Belgium
     size: 7
     name: Belgium
     iso_code: BE
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Canada
     size: 6
     name: Canada
     iso_code: CA
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Czechia
     size: 7
     name: Czechia
     iso_code: CZ
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Denmark
     size: 7
     name: Denmark
     iso_code: DK
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Finland
     size: 7
     name: Finland
     iso_code: FI
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: France
     size: 6
     name: France
     iso_code: FR
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Germany
     size: 7
     name: Germany
     iso_code: DE
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Hong Kong SAR
     size: 13
     name: Hong Kong SAR
     iso_code: HK
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Ireland
     size: 7
     name: Ireland
     iso_code: IE
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Israel
     size: 6
     name: Israel
     iso_code: IL
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Italy
     size: 5
     name: Italy
     iso_code: IT
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Japan
     size: 5
     name: Japan
     iso_code: JP
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Malaysia
     size: 8
     name: Malaysia
     iso_code: MY
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Netherlands
     size: 11
     name: Netherlands
     iso_code: NL
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: New Zealand
     size: 11
     name: New Zealand
     iso_code: NZ
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Norway
     size: 6
     name: Norway
     iso_code: 'NO'
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Poland
     size: 6
     name: Poland
     iso_code: PL
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Portugal
     size: 8
     name: Portugal
     iso_code: PT
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Singapore
     size: 9
     name: Singapore
     iso_code: SG
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: South Korea
     size: 11
     name: South Korea
     iso_code: KR
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Spain
     size: 5
     name: Spain
     iso_code: ES
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Sweden
     size: 6
     name: Sweden
     iso_code: SE
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: Switzerland
     size: 11
     name: Switzerland
     iso_code: CH
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: United Arab Emirates
     size: 20
     name: United Arab Emirates
     iso_code: AE
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: United Kingdom
     size: 14
     name: United Kingdom
     iso_code: GB
     unit_system: imperial
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   - to_str: United States
     size: 13
     name: United States
     iso_code: US
     unit_system: imperial
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   available_languages:
   - name: English
     endonym_name: English
@@ -625,9 +683,9 @@ localization:
     iso_code: CA
     unit_system: metric
     currency:
-      iso_code: 
-      symbol: 
-      name: 
+      iso_code:
+      symbol:
+      name:
   language:
     name: English
     endonym_name: English
@@ -638,18 +696,18 @@ menus:
   empty?: false
   last:
     links:
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
+    - url:
+      current:
+      title:
+      handle:
+      active:
+      object:
+      links:
+      type:
+      child_active:
+      child_current:
+      root_link_list_id:
+      levels:
     handle: footer
     root_link_list_id: 2
     levels: 1
@@ -657,42 +715,42 @@ menus:
     size: 3
   first:
     links:
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
-    - url: 
-      current: 
-      title: 
-      handle: 
-      active: 
-      object: 
-      links: 
-      type: 
-      child_active: 
-      child_current: 
-      root_link_list_id: 
-      levels: 
+    - url:
+      current:
+      title:
+      handle:
+      active:
+      object:
+      links:
+      type:
+      child_active:
+      child_current:
+      root_link_list_id:
+      levels:
+    - url:
+      current:
+      title:
+      handle:
+      active:
+      object:
+      links:
+      type:
+      child_active:
+      child_current:
+      root_link_list_id:
+      levels:
+    - url:
+      current:
+      title:
+      handle:
+      active:
+      object:
+      links:
+      type:
+      child_active:
+      child_current:
+      root_link_list_id:
+      levels:
     handle: main-menu
     root_link_list_id: 1
     levels: 1
@@ -700,16 +758,16 @@ menus:
     size: 3
   to_a:
   - links:
-    - 
-    - 
-    - 
+    -
+    -
+    -
     handle: main-menu
     root_link_list_id: 1
     levels: 1
     title: Main menu
     size: 3
   - links:
-    - 
+    -
     handle: footer
     root_link_list_id: 2
     levels: 1
@@ -723,7 +781,7 @@ shop:
   latitude: 45.416311
   longitude: -75.68683
   accepts_gift_cards: false
-  password_message: 
+  password_message:
   phone: "(238) 049 3398"
   enabled_currencies:
   - iso_code: AED
@@ -780,9 +838,9 @@ shop:
   - iso_code: USD
     symbol: "$"
     name: United States Dollar
-  domain: shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev
+  domain: shop1.myshopify.com
   currency: CAD
-  checkout: 
+  checkout:
   id: 1
   taxes_included: false
   products_count: 1
@@ -806,38 +864,38 @@ shop:
   allows_discounts: false
   customer_accounts_enabled: false
   customer_accounts_optional: false
-  refund_policy: 
-  shipping_policy: 
-  privacy_policy: 
-  terms_of_service: 
-  terms_of_sale: 
-  legal_notice: 
-  subscription_policy: 
+  refund_policy:
+  shipping_policy:
+  privacy_policy:
+  terms_of_service:
+  terms_of_sale:
+  legal_notice:
+  subscription_policy:
   vendors:
   - Wilfredo and Sons
   locale: en
   collections_count: 1
-  brand: 
-  permanent_domain: shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev
-  email_accent_color: 
-  email_logo_width: 
-  email_logo_url: 
+  brand:
+  permanent_domain: shop1.myshopify.com
+  email_accent_color:
+  email_logo_width:
+  email_logo_url:
   features:
     discounts: true
-  content_definitions: 
+  content_definitions:
   address:
     id: 1
     country_code: CA
     province_code: MB
     country:
-      to_str: 
-      size: 
-      name: 
-      iso_code: 
-      unit_system: 
-      currency: 
+      to_str:
+      size:
+      name:
+      iso_code:
+      unit_system:
+      currency:
     translated_country_name: Canada
-    errors: 
+    errors:
   enabled_payment_types:
   - visa
   - master
@@ -846,7 +904,7 @@ shop:
   - diners_club
   - discover
   metafields: {}
-  url: https://shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev
+  url: https://shop1.myshopify.com
   description: ''
   email: dev@shopify.com
   name: Shop 1
@@ -860,8 +918,8 @@ all_products: {}
 request:
   design_mode: false
   page_type: index
-  host: shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev
-  origin: https://shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev
+  host: shop1.myshopify.com
+  origin: https://shop1.myshopify.com
   path: "/"
   locale:
     name: English
@@ -869,7 +927,7 @@ request:
     iso_code: en
     primary: true
     root_url: "/"
-  error: 
+  error:
 collections:
   length: 1
   size: 1
@@ -879,35 +937,33 @@ collections:
     id: 1
     handle: frontpage
     title: Home page
-    description: 
-    template_suffix: 
-    current_vendor: 
-    current_type: 
-    url:
-      to_str: 
-      size: 
+    description:
+    template_suffix:
+    current_vendor:
+    current_type:
+    url: ''
     published: true
     published_at: '2022-06-07 12:42:31 -0400'
-    image: 
-    sort_options: 
+    image:
+    sort_options:
     sort_by: ''
     default_sort_by: best-selling
-    next_product: 
-    previous_product: 
+    next_product:
+    previous_product:
     products_count: 1
     products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_products_count: 1
     all_products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_tags: []
     tags: []
     all_types:
@@ -915,46 +971,44 @@ collections:
     all_vendors:
     - Wilfredo and Sons
     filters:
-      size: 
-      empty?: 
-      last: 
-      first: 
-      to_a: 
-    featured_image: 
+      size:
+      empty?:
+      last:
+      first:
+      to_a:
+    featured_image:
   first:
     metafields: {}
     id: 1
     handle: frontpage
     title: Home page
-    description: 
-    template_suffix: 
-    current_vendor: 
-    current_type: 
-    url:
-      to_str: 
-      size: 
+    description:
+    template_suffix:
+    current_vendor:
+    current_type:
+    url: ''
     published: true
     published_at: '2022-06-07 12:42:31 -0400'
-    image: 
-    sort_options: 
+    image:
+    sort_options:
     sort_by: ''
     default_sort_by: best-selling
-    next_product: 
-    previous_product: 
+    next_product:
+    previous_product:
     products_count: 1
     products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_products_count: 1
     all_products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_tags: []
     tags: []
     all_types:
@@ -962,67 +1016,65 @@ collections:
     all_vendors:
     - Wilfredo and Sons
     filters:
-      size: 
-      empty?: 
-      last: 
-      first: 
-      to_a: 
-    featured_image: 
+      size:
+      empty?:
+      last:
+      first:
+      to_a:
+    featured_image:
   to_a:
   - metafields: {}
     id: 1
     handle: frontpage
     title: Home page
-    description: 
-    template_suffix: 
-    current_vendor: 
-    current_type: 
-    url:
-      to_str: 
-      size: 
+    description:
+    template_suffix:
+    current_vendor:
+    current_type:
+    url: ''
     published: true
     published_at: '2022-06-07 12:42:31 -0400'
-    image: 
+    image:
     sort_options:
-    - 
-    - 
-    - 
-    - 
-    - 
-    - 
-    - 
-    - 
+    -
+    -
+    -
+    -
+    -
+    -
+    -
+    -
     sort_by: ''
     default_sort_by: best-selling
-    next_product: 
-    previous_product: 
+    next_product:
+    previous_product:
     products_count: 1
     products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_products_count: 1
     all_products:
-      first: 
-      last: 
-      size: 
-      length: 
-      count: 
+      first:
+      last:
+      size:
+      length:
+      count:
     all_tags: []
     tags: []
     all_types:
-    - 
+    -
     all_vendors:
-    - 
+    -
     filters:
-      size: 
-      empty?: 
-      last: 
-      first: 
-      to_a: 
-    featured_image: 
+      size:
+      empty?:
+      last:
+      first:
+      to_a:
+    featured_image:
 collections_count: 1
 pages:
   length: 1
@@ -1030,42 +1082,36 @@ pages:
   empty?: false
   last:
     id: 1
-    author: 
+    author:
     handle: contact
     title: Contact
     template_suffix: contact
-    content: 
-    url:
-      to_str: 
-      size: 
+    content:
+    url: ''
     metafields: {}
     object_type: page
     created_at: '2022-06-07 12:42:31 -0400'
     published_at: '2022-06-07 12:42:31 -0400'
   first:
     id: 1
-    author: 
+    author:
     handle: contact
     title: Contact
     template_suffix: contact
-    content: 
-    url:
-      to_str: 
-      size: 
+    content:
+    url: ''
     metafields: {}
     object_type: page
     created_at: '2022-06-07 12:42:31 -0400'
     published_at: '2022-06-07 12:42:31 -0400'
   to_a:
   - id: 1
-    author: 
+    author:
     handle: contact
     title: Contact
     template_suffix: contact
-    content: 
-    url:
-      to_str: 
-      size: 
+    content:
+    url: ''
     metafields: {}
     object_type: page
     created_at: '2022-06-07 12:42:31 -0400'
@@ -1090,7 +1136,7 @@ routes:
   cart_update_url: "/cart/update"
   product_recommendations_url: "/recommendations/products"
   browsing_context_suggestions_url: "/browsing_context_suggestions"
-  sitemap_url: https://shop1.shopify.shopify-uh49.marcandre-cournoyer.eu.spin.dev/sitemap.xml
+  sitemap_url: https://shop1.myshopify.com/sitemap.xml
 recommendations:
   products_count: 0
   products:
@@ -1102,23 +1148,31 @@ articles: {}
 blogs: {}
 images: {}
 flash:
-  notice_displayed?: 
-  error_displayed?: 
-  notice: 
-  error: 
+  notice_displayed?:
+  error_displayed?:
+  notice:
+  error:
 template:
   to_str: index
   size: 5
   key: index
   to_s: index
   name: index
-  suffix: 
-  directory: 
-contact: 
+  suffix:
+  directory:
+contact:
 content_for_header: {}
 page_title: Shop 1
-page_description: 
+page_description:
 section:
   id: template--161__video
-  settings: {}
+  settings:
+    heading: ''
+    heading_size: h1
+    video_url: https://www.youtube.com/watch?v=_9VUPq3SxOc
+    full_width: false
+    color_scheme: background-1
+    padding_top: 36
+    padding_bottom: 36
+    description: ''
   blocks: []

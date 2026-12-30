@@ -1,0 +1,84 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: search
+search:
+  performed: true
+  terms: Powder
+  results_count: 3
+  results:
+  - id: 1
+    title: Hydrogen Powder 158
+    handle: hydrogen-powder-158
+    url: "/products/hydrogen-powder-158"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Hydrogen Powder 158.</p>"
+    price: 54900
+    price_min: 54900
+    price_max: 59900
+    compare_at_price: 69900
+    price_varies: true
+    available: true
+    has_only_default_variant: true
+    featured_image: &1
+      src: "/assets/hydrogen-158.jpg"
+      alt: Hydrogen Powder 158
+      width: 800
+      height: 800
+    images:
+    - *1
+    variants:
+    - &2
+      id: 101
+      title: Default Title
+      option1: Default Title
+      price: 54900
+      compare_at_price: 69900
+      available: true
+      sku: SD-1
+      url: "/products/hydrogen-powder-158?variant=101"
+    selected_or_first_available_variant: *2
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+    object_type: product
+  - object_type: article
+    title: Top 5 Powder Runs in BC
+    url: "/blogs/journal/top-5-powder-runs"
+    excerpt: "<p>Deep champagne powder awaits in the Kootenays this winter season.</p>"
+  - object_type: page
+    title: Powder Sizing Guide
+    url: "/pages/powder-sizing"
+    excerpt: ''

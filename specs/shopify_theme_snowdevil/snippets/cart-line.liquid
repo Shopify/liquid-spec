@@ -1,0 +1,35 @@
+<tr class="cart-item" data-line-key="{{ item.key }}">
+  <td class="cart-item__title">
+    <a href="{{ item.url }}">{{ item.product_title | escape }}</a>
+    {%- unless item.variant_title == 'Default Title' or item.variant_title == blank -%}
+      <p class="cart-item__variant">{{ item.variant_title | escape }}</p>
+    {%- endunless -%}
+    {%- if item.properties.size > 0 -%}
+      <dl class="cart-item__properties">
+        {%- for prop in item.properties -%}
+          {%- assign first_char = prop.first | slice: 0 -%}
+          {%- if prop.last != blank and first_char != '_' -%}
+            <dt>{{ prop.first }}:</dt>
+            <dd>{{ prop.last }}</dd>
+          {%- endif -%}
+        {%- endfor -%}
+      </dl>
+    {%- endif -%}
+    {%- if item.line_level_discount_allocations.size > 0 -%}
+      <ul class="cart-item__discounts">
+        {%- for alloc in item.line_level_discount_allocations -%}
+          <li>{{ alloc.discount_application.title }} (-{{ alloc.amount | money }})</li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </td>
+  <td class="cart-item__qty">{{ item.quantity }}</td>
+  <td class="cart-item__price">
+    {%- if item.original_line_price != item.final_line_price -%}
+      <s>{{ item.original_line_price | money }}</s>
+      <strong>{{ item.final_line_price | money }}</strong>
+    {%- else -%}
+      <span>{{ item.final_line_price | money }}</span>
+    {%- endif -%}
+  </td>
+</tr>

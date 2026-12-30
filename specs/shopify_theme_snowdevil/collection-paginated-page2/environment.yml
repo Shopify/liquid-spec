@@ -1,0 +1,404 @@
+---
+shop:
+  id: 1001
+  name: Snowdevil
+  domain: snowdevil.myshopify.com
+  permanent_domain: snowdevil.myshopify.com
+  url: https://snowdevil.myshopify.com
+  currency: USD
+  money_format: "${{amount}}"
+  money_with_currency_format: "${{amount}} USD"
+  locale: en
+  primary_locale: en
+  enabled_payment_types:
+  - visa
+  - master
+  - american_express
+routes:
+  root_url: "/"
+  all_products_collection_url: "/collections/all"
+  cart_url: "/cart"
+  cart_add_url: "/cart/add"
+  search_url: "/search"
+  account_url: "/account"
+  account_login_url: "/account/login"
+  account_register_url: "/account/register"
+settings:
+  currency_code_enabled: false
+  accent_color: "#0f4c81"
+  show_vendor: true
+template:
+  name: collection
+request:
+  path: "/collections/all"
+  host: snowdevil.myshopify.com
+  page_type: collection
+current_page: 2
+current_tags: []
+collection:
+  id: 200
+  title: All Snow Gear
+  handle: all
+  url: "/collections/all"
+  products_count: 10
+  default_sort_by: manual
+  sort_by: manual
+  sort_options:
+  - value: manual
+    name: Featured
+  - value: price-ascending
+    name: Price, low to high
+  - value: price-descending
+    name: Price, high to low
+  products:
+  - id: 1
+    title: Hydrogen Powder 158
+    handle: hydrogen-powder-158
+    url: "/products/hydrogen-powder-158"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Hydrogen Powder 158.</p>"
+    price: 54900
+    price_min: 54900
+    price_max: 59900
+    compare_at_price: 69900
+    price_varies: true
+    available: true
+    has_only_default_variant: true
+    featured_image: &1
+      src: "/assets/hydrogen-158.jpg"
+      alt: Hydrogen Powder 158
+      width: 800
+      height: 800
+    images:
+    - *1
+    variants:
+    - &2
+      id: 101
+      title: Default Title
+      option1: Default Title
+      price: 54900
+      compare_at_price: 69900
+      available: true
+      sku: SD-1
+      url: "/products/hydrogen-powder-158?variant=101"
+    selected_or_first_available_variant: *2
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 2
+    title: Glacier Splitboard 162
+    handle: glacier-splitboard-162
+    url: "/products/glacier-splitboard-162"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Glacier Splitboard
+      162.</p>"
+    price: 89900
+    price_min: 89900
+    price_max: 89900
+    compare_at_price:
+    price_varies: false
+    available: false
+    has_only_default_variant: true
+    featured_image: &3
+      src: "/assets/glacier-162.jpg"
+      alt: Glacier Splitboard 162
+      width: 800
+      height: 800
+    images:
+    - *3
+    variants:
+    - &4
+      id: 201
+      title: Default Title
+      option1: Default Title
+      price: 89900
+      compare_at_price:
+      available: false
+      sku: SD-2
+      url: "/products/glacier-splitboard-162?variant=201"
+    selected_or_first_available_variant: *4
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 3
+    title: Carve Pro 154
+    handle: carve-pro-154
+    url: "/products/carve-pro-154"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Carve Pro 154.</p>"
+    price: 49900
+    price_min: 49900
+    price_max: 49900
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &5
+      id: 301
+      title: Default Title
+      option1: Default Title
+      price: 49900
+      compare_at_price:
+      available: true
+      sku: SD-3
+      url: "/products/carve-pro-154?variant=301"
+    selected_or_first_available_variant: *5
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 4
+    title: Park Twin 151
+    handle: park-twin-151
+    url: "/products/park-twin-151"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Park Twin 151.</p>"
+    price: 39900
+    price_min: 39900
+    price_max: 39900
+    compare_at_price: 45900
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &6
+      id: 401
+      title: Default Title
+      option1: Default Title
+      price: 39900
+      compare_at_price: 45900
+      available: true
+      sku: SD-4
+      url: "/products/park-twin-151?variant=401"
+    selected_or_first_available_variant: *6
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 5
+    title: Backcountry Bindings
+    handle: backcountry-bindings
+    url: "/products/backcountry-bindings"
+    vendor: PeakGear
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Backcountry Bindings.</p>"
+    price: 24900
+    price_min: 24900
+    price_max: 24900
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &7
+      id: 501
+      title: Default Title
+      option1: Default Title
+      price: 24900
+      compare_at_price:
+      available: true
+      sku: SD-5
+      url: "/products/backcountry-bindings?variant=501"
+    selected_or_first_available_variant: *7
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 6
+    title: Storm Goggles
+    handle: storm-goggles
+    url: "/products/storm-goggles"
+    vendor: OpticSnow
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Storm Goggles.</p>"
+    price: 14900
+    price_min: 14900
+    price_max: 14900
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &8
+      id: 601
+      title: Default Title
+      option1: Default Title
+      price: 14900
+      compare_at_price:
+      available: true
+      sku: SD-6
+      url: "/products/storm-goggles?variant=601"
+    selected_or_first_available_variant: *8
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 7
+    title: Summit Boots
+    handle: summit-boots
+    url: "/products/summit-boots"
+    vendor: PeakGear
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Summit Boots.</p>"
+    price: 32900
+    price_min: 32900
+    price_max: 32900
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &9
+      id: 701
+      title: Default Title
+      option1: Default Title
+      price: 32900
+      compare_at_price:
+      available: true
+      sku: SD-7
+      url: "/products/summit-boots?variant=701"
+    selected_or_first_available_variant: *9
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 8
+    title: All-Mountain Wax Kit
+    handle: all-mountain-wax-kit
+    url: "/products/all-mountain-wax-kit"
+    vendor: Snowdevil
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: All-Mountain Wax Kit.</p>"
+    price: 3500
+    price_min: 3500
+    price_max: 3500
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &10
+      id: 801
+      title: Default Title
+      option1: Default Title
+      price: 3500
+      compare_at_price:
+      available: true
+      sku: SD-8
+      url: "/products/all-mountain-wax-kit?variant=801"
+    selected_or_first_available_variant: *10
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 9
+    title: Avalanche Shovel
+    handle: avalanche-shovel
+    url: "/products/avalanche-shovel"
+    vendor: AlpineSafe
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Avalanche Shovel.</p>"
+    price: 7900
+    price_min: 7900
+    price_max: 7900
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &11
+      id: 901
+      title: Default Title
+      option1: Default Title
+      price: 7900
+      compare_at_price:
+      available: true
+      sku: SD-9
+      url: "/products/avalanche-shovel?variant=901"
+    selected_or_first_available_variant: *11
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}
+  - id: 10
+    title: Merino Base Layer
+    handle: merino-base-layer
+    url: "/products/merino-base-layer"
+    vendor: NordicWool
+    type: Snowboard
+    description: "<p>Built for deep powder and crisp groomers: Merino Base Layer.</p>"
+    price: 9500
+    price_min: 9500
+    price_max: 9500
+    compare_at_price:
+    price_varies: false
+    available: true
+    has_only_default_variant: true
+    featured_image:
+    images: []
+    variants:
+    - &12
+      id: 1001
+      title: Default Title
+      option1: Default Title
+      price: 9500
+      compare_at_price:
+      available: true
+      sku: SD-10
+      url: "/products/merino-base-layer?variant=1001"
+    selected_or_first_available_variant: *12
+    options_with_values: []
+    tags:
+    - winter
+    - snowboard
+    selling_plan_groups: []
+    requires_selling_plan: false
+    metafields: {}

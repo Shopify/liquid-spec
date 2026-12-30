@@ -31,6 +31,7 @@ module Liquid
       attr_reader :error_mode, :error_modes, :render_errors, :features
       attr_reader :source_file, :line_number
       attr_reader :raw_environment, :raw_filesystem, :raw_template_factory, :raw_resource_limits
+      attr_reader :translations, :asset_url_base
 
       def initialize(
         name:,
@@ -51,6 +52,8 @@ module Liquid
         raw_filesystem: {},
         raw_template_factory: nil,
         raw_resource_limits: {},
+        translations: nil,
+        asset_url_base: nil,
         source_hint: nil,
         source_required_options: {}
       )
@@ -73,6 +76,8 @@ module Liquid
         @raw_filesystem = raw_filesystem || {}
         @raw_template_factory = raw_template_factory
         @raw_resource_limits = raw_resource_limits || {}
+        @translations = translations
+        @asset_url_base = asset_url_base
         @source_hint = source_hint
         @source_required_options = source_required_options || {}
         # Add parsing mode requirement for the primary error_mode (first
