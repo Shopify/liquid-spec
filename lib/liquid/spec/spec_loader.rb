@@ -307,7 +307,7 @@ module Liquid
               source_file: path,
               line_number: spec_line_number,
               raw_environment: raw_env,
-              raw_filesystem: spec_data["filesystem"],
+              raw_filesystem: spec_data.key?("filesystem") ? spec_data["filesystem"] : {},
               raw_template_factory: spec_data["template_factory"],
               raw_resource_limits: spec_data["resource_limits"],
               source_hint: source_hint,
