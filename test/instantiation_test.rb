@@ -160,13 +160,29 @@ class InstantiationTest < Minitest::Test
     refute_nil fs  # Empty hash should return a filesystem that raises not found
   end
 
-  def test_instantiate_nil_filesystem_returns_empty_filesystem
+  def test_instantiate_nil_filesystem_returns_nil
     spec = create_spec(raw_filesystem: nil)
 
     fs = spec.instantiate_filesystem
-    # nil filesystem still returns an empty SimpleFileSystem
-    refute_nil fs
-    assert_instance_of Liquid::Spec::LazySpec::SimpleFileSystem, fs
+    assert_nil fs
+  end
+
+  def test_filesystem_preserves_exact_keys_and_empty_name
+    spec = create_spec(
+      raw_filesystem: {
+        "child.liquid" => "child.liquid content",
+        "child" => "child content",
+        "" => "no-basename",
+      }
+    )
+
+    fs = spec.instantiate_filesystem
+    assert_equal "child.liquid content", fs.read_template_file("child.liquid")
+    assert_equal "child content", fs.read_template_file("child")
+    assert_equal "no-basename", fs.read_template_file("")
+    assert_raises(Liquid::FileSystemError) do
+      fs.read_template_file(".liquid")
+    end
   end
 
   def test_filesystem_raises_on_missing_file

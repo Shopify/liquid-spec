@@ -408,7 +408,7 @@ specs:
 # --- Tablerow tag with invalid/lax syntax (triple dots in range, invalid attributes) ---
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_012a518a
   template: "{% tablerow n in (1...10) limit:true %} {{n}} {% endtablerow %}"
-  error_mode: :warn
+  error_mode: lax
   render_errors: true
   features: [inline_errors]
   errors:
@@ -417,7 +417,7 @@ specs:
   url: https://github.com/Shopify/liquid/blob/584d703aa7552a31d90d09ee6a05416957b7696d/test/integration/tags/table_row_test.rb#L192
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_5ff6df98
   template: "{% tablerow n in (1...10) cols:true %} {{n}} {% endtablerow %}"
-  error_mode: :warn
+  error_mode: lax
   render_errors: true
   features: [inline_errors]
   errors:
@@ -426,7 +426,7 @@ specs:
   url: https://github.com/Shopify/liquid/blob/584d703aa7552a31d90d09ee6a05416957b7696d/test/integration/tags/table_row_test.rb#L206
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_848b46e7
   template: "{% tablerow n in (1...10) offset:true %} {{n}} {% endtablerow %}"
-  error_mode: :warn
+  error_mode: lax
   render_errors: true
   features: [inline_errors]
   errors:
