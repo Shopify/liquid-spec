@@ -7542,21 +7542,21 @@ specs:
   url: https://github.com/Shopify/liquid/blob/59d8d0d22db3b4865deecde0ab2683bea25a1e9f/test/integration/tags/table_row_test.rb#L215
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_3da5d491
   template: "{% tablerow n in (1...10) limit:true %} {{n}} {% endtablerow %}"
-  error_mode: warn
+  error_mode: [strict, lax]
   render_errors: true
   complexity: 180
   expected: 'Liquid error (line 1): invalid integer'
   url: https://github.com/Shopify/liquid/blob/59d8d0d22db3b4865deecde0ab2683bea25a1e9f/test/integration/tags/table_row_test.rb#L192
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_8c42c394
   template: "{% tablerow n in (1...10) cols:true %} {{n}} {% endtablerow %}"
-  error_mode: warn
+  error_mode: [strict, lax]
   render_errors: true
   complexity: 180
   expected: 'Liquid error (line 1): invalid integer'
   url: https://github.com/Shopify/liquid/blob/59d8d0d22db3b4865deecde0ab2683bea25a1e9f/test/integration/tags/table_row_test.rb#L206
 - name: TableRowTest#test_table_row_renders_correct_error_message_for_invalid_parameters_c9649632
   template: "{% tablerow n in (1...10) offset:true %} {{n}} {% endtablerow %}"
-  error_mode: warn
+  error_mode: [strict, lax]
   render_errors: true
   complexity: 180
   expected: 'Liquid error (line 1): invalid integer'

@@ -6,6 +6,7 @@
   features:
     - shopify_error_handling
     - inline_errors
+    - ruby_drops
   render_errors: true
   error_mode: [strict2, strict]
   errors:

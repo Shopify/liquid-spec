@@ -15,7 +15,7 @@ class BenchmarkTest < Minitest::Test
 
     assert_equal 2, specs.size
     specs.each do |spec|
-      source = ([spec.template] + spec.raw_filesystem.values).join("\n")
+      source = ([spec.template] + (spec.raw_filesystem || {}).values).join("\n")
       assert_empty spec.features.grep(/shopify/), "#{spec.name} should not require Shopify features"
       refute_match(/\|\s*(?:asset_url|product_img_url|money|handle)\b/, source,
         "#{spec.name} should not use Shopify-only filters")

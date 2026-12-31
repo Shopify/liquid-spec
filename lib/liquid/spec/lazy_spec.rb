@@ -49,7 +49,7 @@ module Liquid
         source_file: nil,
         line_number: nil,
         raw_environment: {},
-        raw_filesystem: {},
+        raw_filesystem: nil,
         raw_template_factory: nil,
         raw_resource_limits: {},
         translations: nil,
@@ -73,7 +73,7 @@ module Liquid
         @source_file = source_file
         @line_number = line_number
         @raw_environment = raw_environment || {}
-        @raw_filesystem = raw_filesystem || {}
+        @raw_filesystem = raw_filesystem
         @raw_template_factory = raw_template_factory
         @raw_resource_limits = raw_resource_limits || {}
         @translations = translations
@@ -394,9 +394,7 @@ module Liquid
 
         def initialize(templates, error_message: nil)
           @templates = (templates || {}).transform_keys do |key|
-            key = key.to_s.downcase
-            key = "#{key}.liquid" unless key.end_with?(".liquid")
-            key
+            key.to_s.downcase
           end
           @error_message = error_message
         end
@@ -404,9 +402,16 @@ module Liquid
         def read_template_file(template_path)
           original_path = template_path.to_s
           path = original_path.downcase
-          path = "#{path}.liquid" unless path.end_with?(".liquid")
-          @templates.find { |name, _| name.casecmp?(path) }&.last or
-            raise Liquid::FileSystemError, @error_message || "Could not find asset #{original_path}"
+          return @templates[path] if @templates.key?(path)
+
+          if path.end_with?(".liquid")
+            stem = path.delete_suffix(".liquid")
+            return @templates[stem] if !stem.empty? && @templates.key?(stem)
+          elsif @templates.key?("#{path}.liquid")
+            return @templates["#{path}.liquid"]
+          end
+
+          raise Liquid::FileSystemError, @error_message || "Could not find asset #{original_path}"
         end
 
         def to_h
